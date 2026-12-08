@@ -1,0 +1,347 @@
+/* ===============================
+   GLOBAL
+================================ */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+
+body {
+    background: #f4f6f9;
+    display: flex;
+}
+
+
+/* ===============================
+   SIDEBAR
+================================ */
+
+.sidebar {
+    width: 220px;
+    min-height: 100vh;
+    background: #1e3c72;
+    color: white;
+    padding: 25px 15px;
+    position: fixed;
+    left: 0;
+    top: 0;
+}
+
+
+.logo {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+
+.logo h2 {
+    font-size: 24px;
+}
+
+
+.menu {
+    list-style: none;
+}
+
+
+.menu li {
+    padding: 14px 15px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+
+.menu li:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+
+.menu li.active {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+
+.logout {
+    position: absolute;
+    bottom: 30px;
+    left: 15px;
+    right: 15px;
+
+    padding: 14px;
+    text-align: center;
+
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+
+    cursor: pointer;
+}
+
+
+/* ===============================
+   MAIN CONTENT
+================================ */
+
+.main-content {
+    margin-left: 220px;
+    width: calc(100% - 220px);
+    padding: 30px;
+}
+
+
+/* ===============================
+   TOPBAR
+================================ */
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-bottom: 30px;
+}
+
+
+.topbar h1 {
+    font-size: 30px;
+    color: #222;
+}
+
+
+.topbar p {
+    margin-top: 7px;
+    color: #777;
+}
+
+
+.profile {
+    background: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+
+/* ===============================
+   FORM
+================================ */
+
+.form-box {
+    background: white;
+
+    padding: 25px;
+
+    border-radius: 12px;
+
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+
+    margin-bottom: 30px;
+}
+
+
+.form-box h2 {
+    margin-bottom: 20px;
+    color: #333;
+}
+
+
+.form-grid {
+    display: grid;
+
+    grid-template-columns: repeat(3, 1fr);
+
+    gap: 15px;
+}
+
+
+.form-grid input,
+.form-grid select {
+    padding: 13px;
+
+    border: 1px solid #ddd;
+
+    border-radius: 7px;
+
+    font-size: 15px;
+
+    outline: none;
+}
+
+
+.form-grid input:focus,
+.form-grid select:focus {
+    border-color: #1e2a78;
+}
+
+
+.add-btn {
+    margin-top: 20px;
+
+    padding: 12px 22px;
+
+    border: none;
+
+    border-radius: 7px;
+
+    background: #1e2a78;
+
+    color: white;
+
+    font-size: 15px;
+
+    cursor: pointer;
+
+    transition: 0.3s;
+}
+
+
+.add-btn:hover {
+    background: #14205f;
+}
+
+
+/* ===============================
+   TABLE
+================================ */
+
+.table-box {
+    background: white;
+
+    padding: 25px;
+
+    border-radius: 12px;
+
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+}
+
+
+.table-box h2 {
+    margin-bottom: 20px;
+    color: #333;
+}
+
+
+table {
+    width: 100%;
+
+    border-collapse: collapse;
+}
+
+
+th {
+    background: #f1f3f7;
+
+    padding: 14px;
+
+    text-align: left;
+}
+
+
+td {
+    padding: 14px;
+
+    border-bottom: 1px solid #eee;
+}
+
+
+.delete-btn {
+    background: #e74c3c;
+
+    color: white;
+
+    border: none;
+
+    padding: 8px 14px;
+
+    border-radius: 6px;
+
+    cursor: pointer;
+}
+
+
+.delete-btn:hover {
+    background: #c0392b;
+}
+
+
+/* ===============================
+   RESPONSIVE
+================================ */
+
+@media (max-width: 900px) {
+
+    .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+}
+
+
+@media (max-width: 650px) {
+
+    .sidebar {
+        width: 180px;
+    }
+
+    .main-content {
+        margin-left: 180px;
+        width: calc(100% - 180px);
+        padding: 20px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+/* ===============================
+   FILTER TIMETABLE
+================================ */
+
+.filter-box {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    margin-bottom: 30px;
+}
+
+.filter-box h2 {
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.filter-grid {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+.filter-grid select {
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    font-size: 15px;
+    min-width: 200px;
+    outline: none;
+}
+
+.filter-btn {
+    padding: 13px 25px;
+    border: none;
+    border-radius: 7px;
+    background: #1e2a78;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.filter-btn:hover {
+    background: #14205f;
+}

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Faculty Dashboard</title>
+
+    <link rel="stylesheet" href="faculty-dashboard.css">
+</head>
+
+<body>
+
+    <!-- ===============================
+         SIDEBAR
+    ================================ -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Student ERP</h2>
+        </div>
+
+        <ul class="menu">
+
+            <li class="active">🏠 Dashboard</li>
+
+            <li>📚 My Subjects</li>
+
+            <li>👨‍🎓 Students</li>
+
+            <li>📝 Attendance</li>
+
+            <li>📊 Results</li>
+
+            <li>📢 Notices</li>
+
+            <li>📅 Timetable</li>
+
+        </ul>
+
+        <div class="logout" id="logoutBtn">
+            🚪 Logout
+        </div>
+
+    </aside>
+
+
+    <!-- ===============================
+         MAIN CONTENT
+    ================================ -->
+
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+
+        <header class="topbar">
+
+            <div>
+                <h1>👨‍🏫 Faculty Dashboard</h1>
+
+                <p>Welcome to Faculty Management Panel</p>
+            </div>
+
+            <div class="profile" id="facultyName">
+                👤 Faculty
+            </div>
+
+        </header>
+
+
+        <!-- ===============================
+             DASHBOARD CARDS
+        ================================ -->
+
+        <section class="cards">
+
+            <div class="card">
+                <div class="card-icon">📚</div>
+
+                <div>
+                    <h3>My Subjects</h3>
+                    <p id="totalSubjects">0</p>
+                </div>
+            </div>
+
+
+            <div class="card">
+                <div class="card-icon">👨‍🎓</div>
+
+                <div>
+                    <h3>Total Students</h3>
+                    <p id="totalStudents">0</p>
+                </div>
+            </div>
+
+
+            <div class="card">
+                <div class="card-icon">📅</div>
+
+                <div>
+                    <h3>Today's Classes</h3>
+                    <p id="todayClasses">0</p>
+                </div>
+            </div>
+
+
+            <div class="card">
+                <div class="card-icon">📝</div>
+
+                <div>
+                    <h3>Pending Attendance</h3>
+                    <p id="pendingAttendance">0</p>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ===============================
+             WELCOME BOX
+        ================================ -->
+
+        <section class="welcome-box">
+
+            <h2 id="welcomeText">Welcome, Faculty 👋</h2>
+
+            <p>
+                Manage your subjects, students, attendance,
+                results and timetable from here.
+            </p>
+
+        </section>
+
+
+        <!-- ===============================
+             QUICK ACTIONS
+        ================================ -->
+
+        <section class="quick-box">
+
+            <h2>Quick Actions</h2>
+
+            <div class="quick-actions">
+
+                <button>📝 Mark Attendance</button>
+
+                <button>📊 Enter Results</button>
+
+                <button>📚 View Subjects</button>
+
+                <button>👨‍🎓 View Students</button>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <script src="faculty-dashboard.js"></script>
+
+</body>
+
+</html>

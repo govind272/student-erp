@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Login - Student ERP</title>
+    <link rel="stylesheet" href="faculty-login.css">
+</head>
+<body>
+
+    <div class="login-container">
+        <div class="login-box">
+            <div class="logo">
+                <h1>🎓 Student ERP</h1>
+                <p>Faculty Login Panel</p>
+            </div>
+
+            <form id="loginForm">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        placeholder="Enter your username" 
+                        required
+                        autocomplete="username"
+                    >
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        placeholder="Enter your password" 
+                        required
+                        autocomplete="current-password"
+                    >
+                </div>
+
+                <button type="submit" id="loginBtn">
+                    🔐 Login
+                </button>
+
+                <p id="errorMsg" class="error-msg"></p>
+            </form>
+
+            <div class="hint">
+                <p><strong>Demo Login:</strong></p>
+                <p>Username: <code>faculty01</code> | Password: <code>faculty123</code></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="faculty-login.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Pending Students - Student ERP</title>
+
+    <link rel="stylesheet" href="students.css">
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Student ERP</h2>
+        </div>
+
+        <ul class="menu">
+            <li><a href="dashboard.html">🏠 Dashboard</a></li>
+            <li><a href="students.html">👨‍🎓 Students</a></li>
+            <li class="active">
+                <a href="pending-students.html">⏳ Pending Students</a>
+            </li>
+        </ul>
+
+        <div class="logout">
+            🚪 Logout
+        </div>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Pending Students</h1>
+                <p>Approve or reject student registrations</p>
+            </div>
+        </header>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Enrollment</th>
+                        <th>Email</th>
+                        <th>Branch</th>
+                        <th>Semester</th>
+                        <th>Username</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="pendingStudentsTable">
+
+                    <!-- Data JavaScript se aayega -->
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </main>
+
+    <script src="pending-students.js"></script>
+
+</body>
+</html>

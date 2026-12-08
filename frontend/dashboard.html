@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student ERP Dashboard</title>
+
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Student ERP</h2>
+        </div>
+
+        <ul class="menu">
+            <li class="active">🏠 Dashboard</li>
+             
+            </li>
+
+            <li onclick="window.location.href='students.html'">
+                🎓 Students
+            </li>
+
+            <li onclick="window.location.href='faculty.html'">
+                👨‍🏫 Faculty
+            </li>
+
+            <li onclick="window.location.href='subjects.html'">
+                📚 Subjects
+            </li>
+
+            <li onclick="window.location.href='notices.html'">
+                📢 Notices
+            </li>
+
+            <li onclick="window.location.href='timetable.html'">
+                📅 Timetable
+            </li>
+
+            <li onclick="window.location.href='fees.html'">
+                💰 Fees
+            </li>
+            <li>📅 Attendance</li>
+            <li>📊 Results</li>
+            <li>📝 Assignments</li>
+          
+        </ul>
+
+        <div class="logout">
+            🚪 Logout
+        </div>
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Top Bar -->
+        <header class="topbar">
+
+            <div>
+                <h1>Dashboard</h1>
+                <p>Welcome to Student ERP Portal 👋</p>
+            </div>
+
+            <div class="profile">
+                👤 Admin
+            </div>
+
+        </header>
+
+
+        <!-- Cards -->
+        <section class="cards">
+
+            <div class="card">
+                <div class="icon">👨‍🎓</div>
+                <div>
+                    <p>Total Students</p>
+                    <h2 id="totalStudents">0</h2>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="icon">👨‍🏫</div>
+                <div>
+                    <p>Total Faculty</p>
+                    <h2 id="totalFaculty">0</h2>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="icon">📚</div>
+                <div>
+                    <p>Total Subjects</p>
+                    <h2 id="totalSubjects">0</h2>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="icon">📢</div>
+                <div>
+                    <p id="pendingStudents">Pending Students </p>
+                    <h2>0</h2>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- Recent Activity -->
+        <section class="content-box">
+
+            <h2>Recent Activities</h2>
+
+            <div class="activity">
+                <span>📢 New examination notice posted</span>
+                <small>Today</small>
+            </div>
+
+            <div class="activity">
+                <span>📝 New assignment added for DBMS</span>
+                <small>Today</small>
+            </div>
+
+            <div class="activity">
+                <span>📅 Attendance updated</span>
+                <small>Yesterday</small>
+            </div>
+
+        </section>
+
+    </main>
+<script src="dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Fees Management</title>
+
+    <link rel="stylesheet" href="fees.css">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Student ERP</h2>
+        </div>
+
+        <ul class="menu">
+
+            <li onclick="window.location.href='dashboard.html'">
+                🏠 Dashboard
+            </li>
+
+            <li onclick="window.location.href='students.html'">
+                🎓 Students
+            </li>
+
+            <li onclick="window.location.href='faculty.html'">
+                👨‍🏫 Faculty
+            </li>
+
+            <li onclick="window.location.href='subjects.html'">
+                📚 Subjects
+            </li>
+
+            <li onclick="window.location.href='notices.html'">
+                📢 Notices
+            </li>
+
+            <li onclick="window.location.href='timetable.html'">
+                📅 Timetable
+            </li>
+
+            <li class="active">
+                💰 Fees
+            </li>
+
+        </ul>
+
+        <div class="logout">
+            🚪 Logout
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+
+        <!-- TOPBAR -->
+
+        <header class="topbar">
+
+            <div>
+                <h1>💰 Fees Management</h1>
+                <p>Manage student fees and payments</p>
+            </div>
+
+            <div class="profile">
+                👤 Admin
+            </div>
+
+        </header>
+
+
+        <!-- ADD FEE -->
+
+        <section class="form-box">
+
+            <h2>Add Student Fee</h2>
+
+
+            <div class="form-grid">
+
+                <select id="studentSelect">
+                    <option value="">Select Student</option>
+                </select>
+
+
+                <input type="number" id="totalAmount" placeholder="Enter Total Fee Amount">
+
+            </div>
+
+
+            <button class="add-btn" onclick="addFee()">
+                💰 Add Fee
+            </button>
+
+        </section>
+
+
+
+        <!-- FEES DETAILS -->
+
+        <section class="table-box">
+
+            <h2>Student Fees Details</h2>
+
+            <div class="table-responsive">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Student</th>
+                            <th>Roll No</th>
+                            <th>Branch</th>
+                            <th>Year</th>
+                            <th>Total Fee</th>
+                            <th>Paid</th>
+                            <th>Due</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="feesTable">
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+
+    <script src="fees.js"></script>
+
+</body>
+
+</html>

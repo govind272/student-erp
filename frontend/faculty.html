@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Faculty Management - Student ERP</title>
+
+    <link rel="stylesheet" href="faculty.css">
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Student ERP</h2>
+        </div>
+
+        <ul class="menu">
+            <li onclick="window.location.href='dashboard.html'">
+                🏠 Dashboard
+            </li>
+
+            <li onclick="window.location.href='students.html'">
+                🎓 Students
+            </li>
+            <li class="active"><a href="faculty.html">👨‍🏫 Faculty</a></li>
+
+            
+            <li onclick="window.location.href='subjects.html'">
+                📚 Subjects
+            </li>
+
+            <li onclick="window.location.href='notices.html'">
+                📢 Notices
+            </li>
+
+            <li onclick="window.location.href='timetable.html'">
+                📅 Timetable
+            </li>
+
+              <li onclick="window.location.href='fees.html'">
+                💰 Fees
+            </li>
+
+           
+        </ul>
+
+        <div class="logout">
+            🚪 Logout
+        </div>
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Top Bar -->
+        <header class="topbar">
+
+            <div>
+                <h1>Faculty Management</h1>
+                <p>Manage all faculty members</p>
+            </div>
+
+            <button class="add-btn" onclick="addFaculty()">
+                + Add Faculty
+            </button>
+
+        </header>
+
+
+        <!-- Faculty Table -->
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Faculty ID</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Department</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="facultyTable">
+
+                    <!-- Faculty data JavaScript se aayega -->
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </main>
+
+    <script src="faculty.js"></script>
+
+</body>
+
+</html>

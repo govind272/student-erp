@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Subjects Management - Student ERP</title>
+
+    <link rel="stylesheet" href="subjects.css">
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Student ERP</h2>
+        </div>
+
+        <ul class="menu">
+
+            <li
+                onclick="window.location. href='dashboard.html'">🏠 Dashboard
+            </li>
+
+            <li onclick="window.location.href='students.html'">
+                🎓 Students
+            </li>
+
+            <li onclick="window.location.href='faculty.html'">
+                👨‍🏫 Faculty
+            </li>
+
+             <li class="active">📚 Subjects
+            </li>
+           
+            <li onclick="window.location.href='notices.html'">
+                📢 Notices
+            </li>
+
+            <li onclick="window.location.href='timetable.html'">
+                📅 Timetable
+            </li>
+
+            <li onclick="window.location.href='fees.html'">
+                💰 Fees
+            </li>
+             <li>📅 Attendance</li>
+            <li>📊 Results</li>
+            <li>📝 Assignments</li>
+          
+           
+
+           
+        </ul>
+
+        <div class="logout">
+            🚪 Logout
+        </div>
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>Subjects Management</h1>
+                <p>Manage all subjects</p>
+            </div>
+
+            <button class="add-btn" onclick="addSubject()">
+                + Add Subject
+            </button>
+
+        </header>
+
+
+        <!-- Subjects Table -->
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Subject Code</th>
+                        <th>Subject Name</th>
+                        <th>Branch</th>
+                        <th>Semester</th>
+                        <th>Credits</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="subjectTable">
+
+                    <!-- Data JavaScript se aayega -->
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </main>
+
+
+    <script src="subjects.js"></script>
+
+</body>
+
+</html>

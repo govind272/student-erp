@@ -1,0 +1,125 @@
+/* ===============================
+   FACULTY LOGIN PAGE
+================================ */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1e2a78, #153d75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 420px;
+}
+
+.login-box {
+    background: white;
+    border-radius: 15px;
+    padding: 40px 35px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.logo {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.logo h1 {
+    font-size: 26px;
+    color: #1e2a78;
+    margin-bottom: 8px;
+}
+
+.logo p {
+    color: #777;
+    font-size: 14px;
+}
+
+.input-group {
+    margin-bottom: 20px;
+}
+
+.input-group label {
+    display: block;
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 13px 15px;
+    border: 2px solid #e0e4ea;
+    border-radius: 8px;
+    font-size: 15px;
+    transition: 0.3s;
+    outline: none;
+}
+
+.input-group input:focus {
+    border-color: #1e2a78;
+    background: #f8f9ff;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    background: #1e2a78;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+    margin-top: 10px;
+}
+
+button:hover:not(:disabled) {
+    background: #14205f;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(30, 42, 120, 0.3);
+}
+
+button:disabled {
+    background: #999;
+    cursor: not-allowed;
+}
+
+.error-msg {
+    color: #d32f2f;
+    font-size: 14px;
+    text-align: center;
+    margin-top: 12px;
+    min-height: 18px;
+}
+
+.hint {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px dashed #ddd;
+    text-align: center;
+    font-size: 13px;
+    color: #666;
+}
+
+.hint code {
+    background: #f1f3f7;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: monospace;
+    color: #1e2a78;
+    font-weight: bold;
+}

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Timetable Management</title>
+
+    <link rel="stylesheet" href="timetable.css">
+</head>
+
+
+<body>
+
+    <!-- Sidebar -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Student ERP</h2>
+        </div>
+
+
+        <ul class="menu">
+
+            <li onclick="window.location.href='dashboard.html'">
+                🏠 Dashboard
+            </li>
+
+            <li onclick="window.location.href='students.html'">
+                👨‍🎓 Students
+            </li>
+
+            <li onclick="window.location.href='faculty.html'">
+                👨‍🏫 Faculty
+            </li>
+
+            <li onclick="window.location.href='subjects.html'">
+                📚 Subjects
+            </li>
+
+            <li onclick="window.location.href='notices.html'">
+                📢 Notices
+            </li>
+
+           
+            <li class="active">
+                📅 Timetable
+            </li>
+             <li onclick="window.location.href='fees.html'">
+                💰 Fees
+            </li>
+
+        </ul>
+
+
+        <div class="logout">
+            🚪 Logout
+        </div>
+
+    </aside>
+
+
+    <!-- Main Content -->
+
+    <main class="main-content">
+
+
+        <!-- Header -->
+
+        <header class="topbar">
+
+            <div>
+
+                <h1>Timetable Management</h1>
+
+                <p>Create and manage class timetable</p>
+
+            </div>
+
+
+            <div class="profile">
+
+                👤 Admin
+
+            </div>
+
+        </header>
+
+
+
+        <!-- Add Timetable -->
+
+        <section class="form-box">
+
+            <h2>Add New Class</h2>
+
+
+            <div class="form-grid">
+
+                <!-- Branch -->
+
+                <select id="branchSelect">
+
+                    <option value="">
+                        Select Branch
+                    </option>
+
+                    <option value="IT">IT</option>
+                    <option value="CSE">CSE</option>
+                    <option value="ECE">ECE</option>
+                    <option value="ME">ME</option>
+
+                </select>
+
+
+                <!-- Year -->
+
+                <select id="yearSelect">
+
+                    <option value="">
+                        Select Year
+                    </option>
+
+                    <option value="1">1st Year</option>
+                    <option value="2">2nd Year</option>
+                    <option value="3">3rd Year</option>
+                    <option value="4">4th Year</option>
+
+                </select>
+
+
+                <!-- Subject -->
+
+                <select id="subjectSelect">
+
+                    <option value="">
+                        Select Subject
+                    </option>
+
+                </select>
+
+
+                <!-- Day -->
+
+                <select id="daySelect">
+
+                    <option value="">
+                        Select Day
+                    </option>
+
+                    <option value="Monday">Monday</option>
+                    <option value="Tuesday">Tuesday</option>
+                    <option value="Wednesday">Wednesday</option>
+                    <option value="Thursday">Thursday</option>
+                    <option value="Friday">Friday</option>
+                    <option value="Saturday">Saturday</option>
+
+                </select>
+
+
+                <!-- Start Time -->
+
+                <input type="time" id="startTime">
+
+
+                <!-- End Time -->
+
+                <input type="time" id="endTime">
+
+
+                <!-- Room -->
+
+                <input type="text" id="roomNo" placeholder="Room Number">
+
+            </div>
+            </div>
+
+
+            <button class="add-btn" onclick="addTimetable()">
+
+                ➕ Add Class
+
+            </button>
+
+
+        </section>
+
+
+
+        <!-- Timetable List -->
+        <!-- Timetable Filter -->
+
+        <section class="filter-box">
+
+            <h2>Filter Timetable</h2>
+
+            <div class="filter-grid">
+
+                <!-- Branch Filter -->
+
+                <select id="filterBranch">
+
+                    <option value="">All Branches</option>
+
+                    <option value="IT">IT</option>
+                    <option value="CSE">CSE</option>
+                    <option value="ECE">ECE</option>
+                    <option value="ME">ME</option>
+
+                </select>
+
+
+                <!-- Year Filter -->
+
+                <select id="filterYear">
+
+                    <option value="">All Years</option>
+
+                    <option value="1">1st Year</option>
+                    <option value="2">2nd Year</option>
+                    <option value="3">3rd Year</option>
+                    <option value="4">4th Year</option>
+
+                </select>
+
+
+                <button class="filter-btn" onclick="filterTimetable()">
+                    🔍 Filter
+                </button>
+
+            </div>
+
+        </section>
+
+        <section class="table-box">
+
+            <h2>Class Timetable</h2>
+
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Branch</th>
+                        <th>Year</th>
+
+                        <th>Day</th>
+
+                        <th>Subject Code</th>
+
+                        <th>Subject Name</th>
+
+                        <th>Start Time</th>
+
+                        <th>End Time</th>
+
+                        <th>Room</th>
+
+                        <th>Action</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody id="timetableTable">
+
+                    <!-- Data will come from JavaScript -->
+
+                </tbody>
+
+            </table>
+
+
+        </section>
+
+
+    </main>
+
+
+    <script src="timetable.js"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Notice Management - Student ERP</title>
+
+    <link rel="stylesheet" href="notices.css">
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Student ERP</h2>
+        </div>
+
+        <ul class="menu">
+               <li onclick="window.location.href='dashboard.html'">
+                🏠 Dashboard
+            </li>
+
+            <li onclick="window.location.href='students.html'">
+                🎓 Students
+            </li>
+
+            <li onclick="window.location.href='faculty.html'">
+                👨‍🏫 Faculty
+            </li>
+
+            <li onclick="window.location.href='subjects.html'">
+                📚 Subjects
+            </li>
+
+           <li class="active">📢 Notices</li>
+
+            <li onclick="window.location.href='timetable.html'">
+                📅 Timetable
+            </li>
+
+            <li onclick="window.location.href='fees.html'">
+                💰 Fees
+            </li>
+            
+            <li>📅 Attendance</li>
+            <li>📊 Results</li>
+            
+            
+            <li>📝 Assignments</li>
+            
+        </ul>
+
+        <div class="logout">
+            🚪 Logout
+        </div>
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>Notice Management</h1>
+                <p>Add and manage notices</p>
+            </div>
+
+            <div class="profile">
+                👤 Admin
+            </div>
+
+        </header>
+
+
+        <!-- Add Notice Form -->
+
+        <section class="form-box">
+
+            <h2>📢 Add New Notice</h2>
+
+            <input
+                type="text"
+                id="title"
+                placeholder="Notice Title"
+            >
+
+            <textarea
+                id="message"
+                placeholder="Write notice message..."
+            ></textarea>
+
+            <button onclick="addNotice()">
+                Post Notice
+            </button>
+
+        </section>
+
+
+        <!-- Notices List -->
+
+        <section class="content-box">
+
+            <h2>All Notices</h2>
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Title</th>
+                        <th>Message</th>
+                        <th>Posted By</th>
+                        <th>Date</th>
+                        <th>Action</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="noticeTable">
+
+                    <!-- Notices will come here -->
+
+                </tbody>
+
+            </table>
+
+        </section>
+
+    </main>
+
+
+    <script src="notices.js"></script>
+
+</body>
+</html>
