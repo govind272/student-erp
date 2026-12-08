@@ -1,0 +1,103 @@
+.sidebar a {
+    display: block;
+    color: white;
+    text-decoration: none;
+}
+
+.main-content {
+    min-width: 0;
+}
+
+.content-box {
+    overflow: hidden;
+}
+
+.achievement-status {
+    min-height: 22px;
+    color: #555;
+    margin-bottom: 12px;
+}
+
+.achievement-status.error {
+    color: #b42318;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.table-wrap table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+}
+
+.table-wrap th,
+.table-wrap td {
+    padding: 12px;
+    border-bottom: 1px solid #e8ebf0;
+    text-align: left;
+    vertical-align: top;
+}
+
+.table-wrap th {
+    color: #1e3c72;
+    white-space: nowrap;
+}
+
+.description-cell {
+    min-width: 220px;
+    max-width: 420px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.evidence-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.evidence-actions a,
+.certificate-download {
+    color: #1e3c72;
+    font: inherit;
+}
+
+.certificate-download {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.empty-state {
+    color: #777;
+    padding: 18px;
+    text-align: center;
+}
+
+@media (max-width: 650px) {
+    body {
+        display: block;
+    }
+
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+    }
+
+    .logout {
+        position: static;
+        margin-top: 20px;
+    }
+
+    .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding: 20px;
+    }
+}

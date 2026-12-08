@@ -46,6 +46,9 @@
             <li onclick="window.location.href='fees.html'">
                 💰 Fees
             </li>
+            <li onclick="window.location.href='achievements.html'">
+                🏆 Student Achievements
+            </li>
             <li>📅 Attendance</li>
             <li>📊 Results</li>
             <li>📝 Assignments</li>
@@ -70,7 +73,7 @@
                 <p>Welcome to Student ERP Portal 👋</p>
             </div>
 
-            <div class="profile">
+            <div class="profile" id="adminProfile">
                 👤 Admin
             </div>
 
@@ -108,7 +111,7 @@
                 <div class="icon">📢</div>
                 <div>
                     <p id="pendingStudents">Pending Students </p>
-                    <h2>0</h2>
+                    <h2 id="pendingStudentCount">0</h2>
                 </div>
             </div>
 
@@ -138,6 +141,7 @@
         </section>
 
     </main>
+<script src="api.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

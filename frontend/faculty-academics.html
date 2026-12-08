@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Academics - Student ERP</title>
+    <link rel="stylesheet" href="faculty-dashboard.css">
+    <link rel="stylesheet" href="faculty-academics.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <h2>Student ERP</h2>
+        </div>
+
+        <ul class="menu">
+            <li><a href="faculty-dashboard.html">🏠 Dashboard</a></li>
+            <li><a href="#subjects" data-section-link>📚 My Subjects</a></li>
+            <li><a href="#students" data-section-link>👨‍🎓 Students</a></li>
+            <li><a href="#attendance" data-section-link>📝 Attendance</a></li>
+            <li><a href="#results" data-section-link>📊 Results</a></li>
+            <li><a href="#assignments" data-section-link>📌 Assignments</a></li>
+            <li><a href="#notices" data-section-link>📢 Notices</a></li>
+            <li><a href="#timetable" data-section-link>📅 Timetable</a></li>
+            <li><a href="achievements.html">🏆 Student Achievements</a></li>
+        </ul>
+
+        <div class="logout" id="logoutBtn">🚪 Logout</div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h1>Faculty Academic Workbench</h1>
+                <p>Manage assigned subjects, academic records, notices, and timetable</p>
+            </div>
+            <div class="profile" id="facultyName">👤 Faculty</div>
+        </header>
+
+        <section class="academic-panel" id="subjects">
+            <h2>My Subjects</h2>
+            <div class="subject-grid" id="subjectList">
+                <p class="empty-state">Loading your subjects...</p>
+            </div>
+        </section>
+
+        <section class="academic-panel" id="students">
+            <h2>Subject Students</h2>
+            <div class="toolbar">
+                <label for="studentSubjectSelect">Subject</label>
+                <select id="studentSubjectSelect" data-subject-select>
+                    <option value="">Select a subject</option>
+                </select>
+                <button type="button" class="primary-btn" id="loadStudentsBtn">Load Students</button>
+            </div>
+            <p class="status-message" id="studentsStatus" role="status"></p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Enrollment No.</th>
+                            <th>Student Name</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsTable">
+                        <tr><td colspan="2" class="empty-state">Select a subject to view its students.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="academic-panel" id="attendance">
+            <h2>Attendance Totals</h2>
+            <p class="panel-help">Record cumulative class totals for each student in your assigned subject.</p>
+            <div class="toolbar">
+                <label for="attendanceSubjectSelect">Subject</label>
+                <select id="attendanceSubjectSelect" data-subject-select>
+                    <option value="">Select a subject</option>
+                </select>
+                <button type="button" class="primary-btn" id="loadAttendanceBtn">Load Roster</button>
+            </div>
+            <p class="status-message" id="attendanceStatus" role="status"></p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Enrollment No.</th>
+                            <th>Student Name</th>
+                            <th>Total Classes</th>
+                            <th>Attended Classes</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceTable">
+                        <tr><td colspan="5" class="empty-state">Select a subject to load attendance.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="academic-panel" id="results">
+            <h2>Results</h2>
+            <p class="panel-help">Enter internal and external marks for students enrolled in your assigned subject.</p>
+            <div class="toolbar">
+                <label for="marksSubjectSelect">Subject</label>
+                <select id="marksSubjectSelect" data-subject-select>
+                    <option value="">Select a subject</option>
+                </select>
+                <button type="button" class="primary-btn" id="loadMarksBtn">Load Roster</button>
+            </div>
+            <p class="status-message" id="marksStatus" role="status"></p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Enrollment No.</th>
+                            <th>Student Name</th>
+                            <th>Internal Marks</th>
+                            <th>External Marks</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="marksTable">
+                        <tr><td colspan="5" class="empty-state">Select a subject to load results.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="academic-panel" id="assignments">
+            <h2>Assignments</h2>
+            <form id="assignmentForm" class="assignment-form">
+                <div class="form-field">
+                    <label for="assignmentSubjectSelect">Subject</label>
+                    <select id="assignmentSubjectSelect" data-subject-select required>
+                        <option value="">Select a subject</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="assignmentTitle">Title</label>
+                    <input type="text" id="assignmentTitle" maxlength="200" required>
+                </div>
+                <div class="form-field">
+                    <label for="assignmentDueDate">Due Date</label>
+                    <input type="date" id="assignmentDueDate" required>
+                </div>
+                <div class="form-field form-field-wide">
+                    <label for="assignmentDescription">Description</label>
+                    <textarea id="assignmentDescription" rows="3"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="primary-btn" id="saveAssignmentBtn">Add Assignment</button>
+                    <span class="status-message" id="assignmentStatus" role="status"></span>
+                </div>
+            </form>
+
+            <h3 class="subheading">Your Assignments</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Title</th>
+                            <th>Description</th>
+                            <th>Due Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="assignmentsTable">
+                        <tr><td colspan="5" class="empty-state">Loading assignments...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="academic-panel" id="notices">
+            <h2>Notices</h2>
+            <p class="panel-help">Read current college notices.</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Message</th>
+                            <th>Posted By</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="noticesTable">
+                        <tr><td colspan="4" class="empty-state">Loading notices...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="academic-panel" id="timetable">
+            <h2>My Timetable</h2>
+            <p class="panel-help">Classes for your assigned subjects.</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Branch</th>
+                            <th>Year</th>
+                            <th>Day</th>
+                            <th>Subject</th>
+                            <th>Time</th>
+                            <th>Room</th>
+                        </tr>
+                    </thead>
+                    <tbody id="timetableTable">
+                        <tr><td colspan="6" class="empty-state">Loading timetable...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="faculty-academics.js"></script>
+</body>
+
+</html>

@@ -1,35 +1,41 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../config/db');
+const promiseDb = db.promise();
 const auth = require('../middleware/auth');
+const requireRole = require('../middleware/requireRole');
 
 // GET /api/faculty-dashboard/stats
-router.get('/stats', auth, async (req, res) => {
+router.get('/stats', auth, requireRole('faculty'), async (req, res) => {
     try {
         const facultyId = req.user.faculty_id;
 
         // 1. My Subjects
-        const [subjects] = await db.query(
+        const [subjects] = await promiseDb.query(
             'SELECT COUNT(*) AS total FROM faculty_subject WHERE faculty_id = ?',
             [facultyId]
         );
 
         // 2. Total Students (unique across assigned subjects)
-        const [students] = await db.query(
+        const [students] = await promiseDb.query(
             `SELECT COUNT(DISTINCT s.student_id) AS total
              FROM students s
-             WHERE (LOWER(s.branch), s.semester) IN (
-                SELECT LOWER(sub.branch), sub.semester
-                FROM subjects sub
-                JOIN faculty_subject fs ON fs.subject_id = sub.subject_id
-                WHERE fs.faculty_id = ?
-             )`,
+             JOIN users u ON u.user_id = s.user_id
+             WHERE u.status = 'approved'
+               AND EXISTS (
+                    SELECT 1
+                    FROM subjects sub
+                    JOIN faculty_subject fs ON fs.subject_id = sub.subject_id
+                    WHERE fs.faculty_id = ?
+                      AND LOWER(sub.branch) = LOWER(s.branch)
+                      AND sub.semester = s.semester
+               )`,
             [facultyId]
         );
 
         // 3. Today's Classes
         const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-        const [todayClasses] = await db.query(
+        const [todayClasses] = await promiseDb.query(
             `SELECT COUNT(*) AS total
              FROM timetable t
              JOIN faculty_subject fs ON fs.subject_id = t.subject_id
@@ -38,14 +44,22 @@ router.get('/stats', auth, async (req, res) => {
         );
 
         // 4. Pending Attendance
-        const [pending] = await db.query(
-            `SELECT COUNT(*) AS total
+        const [pending] = await promiseDb.query(
+            `SELECT COUNT(DISTINCT fs.subject_id) AS total
              FROM faculty_subject fs
+             JOIN subjects sub ON sub.subject_id = fs.subject_id
+             JOIN students s
+                ON LOWER(s.branch) = LOWER(sub.branch)
+                AND s.semester = sub.semester
+             JOIN users u ON u.user_id = s.user_id
+             LEFT JOIN attendance a
+                ON a.subject_id = sub.subject_id
+                AND a.student_id = s.student_id
+                AND a.faculty_id = fs.faculty_id
              WHERE fs.faculty_id = ?
-             AND fs.subject_id NOT IN (
-                SELECT subject_id FROM attendance WHERE faculty_id = ?
-             )`,
-            [facultyId, facultyId]
+               AND u.status = 'approved'
+               AND a.attendance_id IS NULL`,
+            [facultyId]
         );
 
         res.json({

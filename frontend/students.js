@@ -1,244 +1,174 @@
+const studentTable = document.querySelector('tbody');
+const searchInput = document.getElementById('studentSearch');
+let students = [];
+
+function appendCell(row, value) {
+    const cell = document.createElement('td');
+    cell.textContent = value === null || value === undefined ? '' : String(value);
+    row.appendChild(cell);
+}
+
+function renderStudents() {
+    const query = searchInput.value.trim().toLocaleLowerCase();
+    const filteredStudents = students.filter((student) =>
+        [
+            student.name,
+            student.enrollment_no,
+            student.email,
+            student.phone,
+            student.branch,
+            student.semester
+        ].some((value) => String(value || '').toLocaleLowerCase().includes(query))
+    );
+
+    studentTable.replaceChildren();
+    if (filteredStudents.length === 0) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 8;
+        cell.className = 'empty-state';
+        cell.textContent = query ? 'No students match your search.' : 'No approved students found.';
+        row.appendChild(cell);
+        studentTable.appendChild(row);
+        return;
+    }
+
+    filteredStudents.forEach((student, index) => {
+        const row = document.createElement('tr');
+        appendCell(row, index + 1);
+        appendCell(row, student.name);
+        appendCell(row, student.enrollment_no);
+        appendCell(row, student.email);
+        appendCell(row, student.phone);
+        appendCell(row, student.branch);
+        appendCell(row, student.semester);
+
+        const actions = document.createElement('td');
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'edit-btn';
+        editButton.textContent = 'Edit';
+        editButton.addEventListener('click', () => editStudent(student.student_id));
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'delete-btn';
+        deleteButton.textContent = 'Delete';
+        deleteButton.addEventListener('click', () => deleteStudent(student.student_id));
+        actions.append(editButton, deleteButton);
+        row.appendChild(actions);
+        studentTable.appendChild(row);
+    });
+}
 
 async function loadStudents() {
+    try {
+        const response = await apiFetch('/students/approved');
+        if (!response.ok) {
+            throw new Error(`Unable to load students (${response.status})`);
+        }
+        students = await response.json();
+        renderStudents();
+    } catch (error) {
+        console.error('Student load error:', error);
+        studentTable.textContent = error.message;
+    }
+}
+
+async function deleteStudent(id) {
+    if (!confirm('Are you sure you want to delete this student?')) return;
 
     try {
-
-        const response = await fetch(
-            "http://localhost:5000/approved-students"
-        );
-
-        const students = await response.json();
-
-        const tableBody = document.querySelector("tbody");
-
-        tableBody.innerHTML = "";
-
-        students.forEach((student, index) => {
-
-            tableBody.innerHTML += `
-                <tr>
-                    <td>${index + 1}</td>
-                    <td>${student.name}</td>
-                    <td>${student.enrollment_no}</td>
-                    <td>${student.email}</td>
-                    <td>${student.phone}</td>
-                    <td>${student.branch}</td>
-                    <td>${student.semester}</td>
-
-                    <td>
-                        <button class="edit-btn" onclick= "editStudent(${student.student_id})">Edit</button>
-                        <button class="delete-btn"  onclick= "deleteStudent(${student.student_id})">Delete</button>
-                    </td>
-                </tr>
-            `;
-
-        });
-
+        const response = await apiFetch(`/students/${id}`, { method: 'DELETE' });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.message || 'Student deletion failed');
+        }
+        alert(data.message || 'Student deleted successfully');
+        await loadStudents();
     } catch (error) {
+        console.error('Student delete error:', error);
+        alert(error.message || 'Unable to delete student');
+    }
+}
 
-        console.error("Error:", error);
-
+async function editStudent(id) {
+    const student = students.find((item) => Number(item.student_id) === Number(id));
+    if (!student) {
+        alert('Student not found.');
+        return;
     }
 
-}
-
-loadStudents();
-function deleteStudent(id) {
-
-    const confirmDelete = confirm("Are you sure you want to delete this student?");
-
-    if (!confirmDelete) return;
-
-    fetch(`http://localhost:5000/students/${id}`, {
-        method: "DELETE"
-    })
-    .then(response => response.json())
-    .then(data => {
-
-        alert("Student deleted successfully!");
-
-        // Students list dobara load karo
-        loadStudents();
-
-    })
-    .catch(error => {
-        console.error("Error:", error);
-        alert("Something went wrong!");
-    });
-
-}
-async function editStudent(id) {
-
-    try {
-
-        // Students database se lao
-        const response = await fetch(
-            "http://localhost:5000/approved-students"
-        );
-
-        const students = await response.json();
-
-        // Jis student par Edit click hua hai usko find karo
-        const student = students.find(
-            student => student.student_id == id
-        );
-
-        if (!student) {
-            alert("Student not found!");
+    const fields = ['name', 'enrollment_no', 'email', 'phone', 'branch', 'semester'];
+    const labels = ['name', 'enrollment number', 'email', 'phone number', 'branch', 'semester'];
+    const studentData = {};
+    for (let index = 0; index < fields.length; index += 1) {
+        const value = prompt(`Enter student ${labels[index]}:`, student[fields[index]]);
+        if (value === null) return;
+        if (!value.trim()) {
+            alert(`${labels[index]} is required.`);
             return;
         }
-
-        // Existing details ke saath prompts
-        const name = prompt(
-            "Enter student name:",
-            student.name
-        );
-
-        if (name === null) return;
-
-        const enrollment_no = prompt(
-            "Enter enrollment number:",
-            student.enrollment_no
-        );
-
-        if (enrollment_no === null) return;
-
-        const email = prompt(
-            "Enter email:",
-            student.email
-        );
-
-        if (email === null) return;
-
-        const phone = prompt(
-            "Enter phone number:",
-            student.phone
-        );
-
-        if (phone === null) return;
-
-        const branch = prompt(
-            "Enter branch:",
-            student.branch
-        );
-
-        if (branch === null) return;
-
-        const semester = prompt(
-            "Enter semester:",
-            student.semester
-        );
-
-        if (semester === null) return;
-
-        const studentData = {
-            name,
-            enrollment_no,
-            email,
-            phone,
-            branch,
-            semester
-        };
-
-        // Database update
-        const updateResponse = await fetch(
-            `http://localhost:5000/students/${id}`,
-            {
-                method: "PUT",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify(studentData)
-            }
-        );
-
-        const data = await updateResponse.json();
-
-        if (updateResponse.ok) {
-
-            alert("Student updated successfully!");
-
-            loadStudents();
-
-        } else {
-
-            alert(data.message || "Update failed!");
-
-        }
-
-    } catch (error) {
-
-        console.error("Error:", error);
-
-        alert("Something went wrong!");
-
+        studentData[fields[index]] = value.trim();
     }
-
-}
-async function addStudent() {
-
-    const name = prompt("Enter student name:");
-    if (!name) return;
-
-    const enrollment_no = prompt("Enter enrollment number:");
-    if (!enrollment_no) return;
-
-    const email = prompt("Enter email:");
-    if (!email) return;
-
-    const phone = prompt("Enter phone number:");
-    if (!phone) return;
-
-    const branch = prompt("Enter branch:");
-    if (!branch) return;
-
-    const semester = prompt("Enter semester:");
-    if (!semester) return;
-
-    const studentData = {
-        name,
-        enrollment_no,
-        email,
-        phone,
-        branch,
-        semester
-    };
+    studentData.semester = Number(studentData.semester);
 
     try {
-
-        const response = await fetch(
-            "http://localhost:5000/students",
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify(studentData)
-            }
-        );
-
+        const response = await apiFetch(`/students/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(studentData)
+        });
         const data = await response.json();
-
-        if (response.ok) {
-
-            alert(data.message);
-
-            loadStudents();
-
-        } else {
-
-            alert("Student add nahi hua!");
-
+        if (!response.ok) {
+            throw new Error(data.message || 'Student update failed');
         }
-
+        alert(data.message || 'Student updated successfully');
+        await loadStudents();
     } catch (error) {
-
-        console.error("Error:", error);
-        alert("Something went wrong!");
-
+        console.error('Student update error:', error);
+        alert(error.message || 'Unable to update student');
     }
 }
+
+async function addStudent() {
+    const fields = [
+        ['name', 'student name'],
+        ['enrollment_no', 'enrollment number'],
+        ['email', 'email'],
+        ['phone', 'phone number'],
+        ['branch', 'branch'],
+        ['semester', 'semester']
+    ];
+    const studentData = {};
+    for (const [field, label] of fields) {
+        const value = prompt(`Enter ${label}:`);
+        if (value === null) return;
+        if (!value.trim()) {
+            alert(`${label} is required.`);
+            return;
+        }
+        studentData[field] = value.trim();
+    }
+    studentData.semester = Number(studentData.semester);
+
+    try {
+        const response = await apiFetch('/students', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(studentData)
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.message || 'Student creation failed');
+        }
+        alert(data.message || 'Student added successfully');
+        await loadStudents();
+    } catch (error) {
+        console.error('Student create error:', error);
+        alert(error.message || 'Unable to add student');
+    }
+}
+
+searchInput.addEventListener('input', renderStudents);
+loadStudents();

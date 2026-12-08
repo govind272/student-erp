@@ -11,7 +11,7 @@ async function loadStudents() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/students"
         );
 
@@ -45,7 +45,7 @@ async function loadFees() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/fees"
         );
 
@@ -143,7 +143,7 @@ async function addFee() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/fees",
             {
 
@@ -207,7 +207,7 @@ async function makePayment(feeId) {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             `http://localhost:5000/fees/${feeId}`,
             {
 

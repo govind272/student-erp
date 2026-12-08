@@ -9,6 +9,37 @@ const timetableTable = document.getElementById("timetableTable");
 const filterBranch = document.getElementById("filterBranch");
 const filterYear = document.getElementById("filterYear");
 
+async function loadSubjects() {
+
+    try {
+
+        const response = await apiFetch(
+            "http://localhost:5000/subjects"
+        );
+
+        if (!response.ok) {
+            throw new Error(`Failed to load subjects (${response.status})`);
+        }
+
+        const subjects = await response.json();
+
+        subjects.forEach((subject) => {
+
+            const option = document.createElement("option");
+            option.value = subject.subject_id;
+            option.textContent = `${subject.subject_code} - ${subject.subject_name}`;
+            subjectSelect.appendChild(option);
+
+        });
+
+    } catch (error) {
+
+        console.error("Subject load error:", error);
+
+    }
+
+}
+
 // ===============================
 // LOAD SUBJECTS
 // ===============================
@@ -17,7 +48,7 @@ async function loadTimetable() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/timetable"
         );
 
@@ -127,7 +158,7 @@ async function addTimetable() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/timetable",
             {
                 method: "POST",
@@ -200,7 +231,7 @@ async function deleteTimetable(id) {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             `http://localhost:5000/timetable/${id}`,
             {
                 method: "DELETE"

@@ -11,7 +11,7 @@ async function loadNotices() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/notices"
         );
 
@@ -98,7 +98,7 @@ async function addNotice() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/notices",
             {
 
@@ -166,7 +166,7 @@ async function deleteNotice(id) {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             `http://localhost:5000/notices/${id}`,
             {
                 method: "DELETE"

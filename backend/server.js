@@ -11,7 +11,15 @@ const timetableRoutes = require("./routes/timetableRoutes");
 const feeRoutes = require("./routes/feeRoutes");
 const facultyDashboardRoutes = require("./routes/facultyDashboardRoutes");
 const facultyAuthRoutes = require("./routes/facultyAuthRoutes");
+const facultyAcademicRoutes = require("./routes/facultyAcademicRoutes");
+const authRoutes = require("./routes/authRoutes");
+const studentPortalRoutes = require("./routes/studentPortalRoutes");
+const achievementRoutes = require("./routes/achievementRoutes");
+const auth = require("./middleware/auth");
+const requireRole = require("./middleware/requireRole");
+const { hashPassword } = require("./utils/passwords");
 const app = express();
+const promiseDb = db.promise();
 
 // Middleware
 app.use(cors());
@@ -27,6 +35,10 @@ app.use("/timetable", timetableRoutes);
 app.use("/fees",feeRoutes);
 app.use("/faculty-dashboard", facultyDashboardRoutes);
 app.use("/faculty-auth", facultyAuthRoutes);
+app.use("/faculty-academics", facultyAcademicRoutes);
+app.use("/auth", authRoutes);
+app.use("/student-portal", studentPortalRoutes);
+app.use("/achievements", achievementRoutes);
 
 
 // Test Route
@@ -49,9 +61,7 @@ app.get("/", (req, res) => {
 
 // }*/
 // Student Registration API
-app.post("/register", (req, res) => {
-
-    
+app.post("/register", async (req, res) => {
     const {
         name,
         enrollment_no,
@@ -63,101 +73,70 @@ app.post("/register", (req, res) => {
         password
     } = req.body;
 
-    // Check required fields
     if (
-        !name ||
-        !enrollment_no ||
-        !email ||
-        !phone ||
-        !branch ||
-        !semester ||
-        !username ||
-        !password
+        typeof name !== "string" || !name.trim() ||
+        typeof enrollment_no !== "string" || !enrollment_no.trim() ||
+        typeof email !== "string" || !email.trim() ||
+        typeof phone !== "string" || !phone.trim() ||
+        typeof branch !== "string" || !branch.trim() ||
+        !Number.isInteger(Number(semester)) || Number(semester) < 1 ||
+        typeof username !== "string" || !username.trim() ||
+        typeof password !== "string" || !password
     ) {
         return res.status(400).json({
             message: "All fields are required"
         });
     }
 
-    // Check if username already exists
-    const checkUser = `
-        SELECT * FROM users
-        WHERE username = ? OR username = ?
-    `;
-
-    db.query(
-        checkUser,
-        [username, email],
-        (err, result) => {
-
-            if (err) {
-                return res.status(500).json(err);
-            }
-
-            if (result.length > 0) {
-                return res.status(400).json({
-                    message: "Username already exists"
-                });
-            }
-
-            // Insert into users table
-            const userSql = `
-                INSERT INTO users
-                (username, password, role, status)
-                VALUES (?, ?, 'student', 'pending')
-            `;
-
-            db.query(
-                userSql,
-                [username, password],
-                (err, userResult) => {
-
-                    if (err) {
-                        return res.status(500).json(err);
-                    }
-
-                    const userId = userResult.insertId;
-
-                    // Insert into students table
-                    const studentSql = `
-                        INSERT INTO students
-                        (user_id, enrollment_no, name, email, phone, branch, semester)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
-                    `;
-
-                    db.query(
-                        studentSql,
-                        [
-                            userId,
-                            enrollment_no,
-                            name,
-                            email,
-                            phone,
-                            branch,
-                            semester
-                        ],
-                        (err) => {
-
-                            if (err) {
-                                return res.status(500).json(err);
-                            }
-
-                            res.status(201).json({
-                                message: "Registration successful! Waiting for admin approval."
-                            });
-
-                        }
-                    );
-
-                }
-            );
-
+    try {
+        const [existingUsers] = await promiseDb.query(
+            'SELECT user_id FROM users WHERE username = ? LIMIT 1',
+            [username.trim()]
+        );
+        const [existingStudents] = await promiseDb.query(
+            `SELECT student_id
+             FROM students
+             WHERE email = ? OR enrollment_no = ?
+             LIMIT 1`,
+            [email.trim(), enrollment_no.trim()]
+        );
+        if (existingUsers.length || existingStudents.length) {
+            return res.status(409).json({
+                message: "Username, email, or enrollment number already exists"
+            });
         }
-    );
 
+        const passwordHash = await hashPassword(password);
+        const [userResult] = await promiseDb.query(
+            `INSERT INTO users (username, password, role, status)
+             VALUES (?, ?, 'student', 'pending')`,
+            [username.trim(), passwordHash]
+        );
+        await promiseDb.query(
+            `INSERT INTO students
+                (user_id, enrollment_no, name, email, phone, branch, semester)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [
+                userResult.insertId,
+                enrollment_no.trim(),
+                name.trim(),
+                email.trim(),
+                phone.trim(),
+                branch.trim(),
+                Number(semester)
+            ]
+        );
+
+        res.status(201).json({
+            message: "Registration successful! Waiting for admin approval."
+        });
+    } catch (error) {
+        console.error("Student registration error:", error);
+        res.status(500).json({ message: "Unable to complete registration" });
+    }
 });
 // Get Pending Students
-app.get("/pending-students", (req, res) => {
+app.get("/pending-students", auth, requireRole("admin"), (req, res) => {
 
     const sql = `
         SELECT 
@@ -188,14 +167,14 @@ app.get("/pending-students", (req, res) => {
 
 });
 // Approve Student
-app.put("/approve-student/:userId", (req, res) => {
+app.put("/approve-student/:userId", auth, requireRole("admin"), (req, res) => {
 
     const userId = req.params.userId;
 
     const sql = `
         UPDATE users
         SET status = 'approved'
-        WHERE user_id = ?
+        WHERE user_id = ? AND role = 'student' AND status = 'pending'
     `;
 
     db.query(sql, [userId], (err, result) => {
@@ -204,14 +183,32 @@ app.put("/approve-student/:userId", (req, res) => {
             return res.status(500).json(err);
         }
 
-        res.json({
-            message: "Student approved successfully!"
-        });
+        if (!result.affectedRows) {
+            return res.status(404).json({ message: "Pending student not found" });
+        }
+
+        res.json({ message: "Student approved successfully!" });
 
     });
 
 });
-// Reject Student
+app.put("/reject-student/:userId", auth, requireRole("admin"), (req, res) => {
+    db.query(
+        `UPDATE users
+         SET status = 'rejected'
+         WHERE user_id = ? AND role = 'student' AND status = 'pending'`,
+        [req.params.userId],
+        (err, result) => {
+            if (err) {
+                return res.status(500).json({ message: "Unable to reject student" });
+            }
+            if (!result.affectedRows) {
+                return res.status(404).json({ message: "Pending student not found" });
+            }
+            res.json({ message: "Student registration rejected" });
+        }
+    );
+});
 // UPDATE STUDENT
 /*app.put("/students/:id", (req, res) => {
 

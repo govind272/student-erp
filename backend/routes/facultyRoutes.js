@@ -1,6 +1,11 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
+const auth = require("../middleware/auth");
+const requireRole = require("../middleware/requireRole");
+const { hashPassword } = require("../utils/passwords");
+
+router.use(auth, requireRole("admin"));
 
 
 // ==============================
@@ -38,7 +43,7 @@ router.get("/", (req, res) => {
 // ADD FACULTY
 // ==============================
 
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
 
     const {
         faculty_name,
@@ -49,7 +54,13 @@ router.post("/", (req, res) => {
     } = req.body;
 
     // Default password
-    const password = "123456";
+    let password;
+    try {
+        password = await hashPassword("123456");
+    } catch (error) {
+        console.error("Faculty password hashing error:", error);
+        return res.status(500).json({ message: "Unable to create faculty account" });
+    }
 
     // Create user first
     const userSql = `

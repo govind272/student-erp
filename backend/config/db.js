@@ -5,7 +5,7 @@ const db = mysql.createConnection({
     user: "root",
     password: "9935Gkgk@", // Yahan apna MySQL password likhna
     database: "student_erp"
-}).promise();
+})
 
 // Database Connect
 db.connect((err) => {

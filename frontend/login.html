@@ -17,21 +17,24 @@
             <h1>Student ERP</h1>
             <p class="subtitle">College Management Portal</p>
 
-            <form>
+            <form id="loginForm">
 
                 <div class="input-group">
-                    <label>Username</label>
-                    <input type="text" placeholder="Enter your username">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter your username" autocomplete="username" required>
                 </div>
 
                 <div class="input-group">
-                    <label>Password</label>
-                    <input type="password" placeholder="Enter your password">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
                 </div>
 
-                <button type="submit">Login</button>
+                <button type="submit" id="loginButton">Login</button>
+                <p id="loginMessage" role="status" aria-live="polite"></p>
 
             </form>
+
+            <p class="subtitle"><a href="register.html">Student registration</a> · <a href="faculty-login.html">Faculty login</a></p>
 
         </div>
 

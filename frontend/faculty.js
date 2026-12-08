@@ -4,7 +4,7 @@ async function loadFaculty() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/faculty"
         );
 
@@ -70,7 +70,7 @@ async function loadFaculty() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/faculty"
         );
 
@@ -160,7 +160,7 @@ async function addFaculty() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/faculty",
             {
                 method: "POST",
@@ -213,7 +213,7 @@ async function deleteFaculty(id) {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             `http://localhost:5000/faculty/${id}`,
             {
                 method: "DELETE"
@@ -251,7 +251,7 @@ async function editFaculty(id) {
     try {
 
         // Current faculty data find karo
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/faculty"
         );
 
@@ -318,7 +318,7 @@ async function editFaculty(id) {
         };
 
 
-        const updateResponse = await fetch(
+        const updateResponse = await apiFetch(
             `http://localhost:5000/faculty/${id}`,
             {
                 method: "PUT",

@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const facultyName = localStorage.getItem('facultyName') || 'Faculty';
 
     if (!token) {
-        window.location.href = 'faculty.html';
+        window.location.href = 'faculty-login.html';
         return;
     }
 
@@ -22,14 +22,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             headers: { 'Authorization': `Bearer ${token}` }
         });
 
-        if (res.status === 401) {
-            localStorage.clear();
-            window.location.href = 'faculty.html';
+        if (res.status === 401 || res.status === 403) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('adminToken');
+            localStorage.removeItem('studentToken');
+            localStorage.removeItem('facultyName');
+            localStorage.removeItem('facultyId');
+            window.location.href = 'faculty-login.html';
             return;
         }
 
+        if (!res.ok) {
+            throw new Error(`Failed to load dashboard stats (${res.status})`);
+        }
+
         const data = await res.json();
-        console.log('Stats:', data);
 
         document.getElementById('totalSubjects').innerText = data.totalSubjects ?? 0;
         document.getElementById('totalStudents').innerText = data.totalStudents ?? 0;
@@ -44,8 +51,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
         logoutBtn.addEventListener('click', () => {
-            localStorage.clear();
-            window.location.href = 'faculty.html';
+            localStorage.removeItem('token');
+            localStorage.removeItem('adminToken');
+            localStorage.removeItem('studentToken');
+            localStorage.removeItem('facultyName');
+            localStorage.removeItem('facultyId');
+            window.location.href = 'faculty-login.html';
         });
     }
 });

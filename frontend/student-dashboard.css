@@ -1,0 +1,191 @@
+.sidebar a {
+    display: block;
+    color: white;
+    text-decoration: none;
+}
+
+.main-content {
+    min-width: 0;
+}
+
+.student-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.student-grid .content-box {
+    min-width: 0;
+    scroll-margin-top: 20px;
+}
+
+.achievement-help {
+    color: #777;
+    margin: -8px 0 16px;
+}
+
+.achievement-form {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.achievement-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.achievement-field label {
+    color: #444;
+    font-weight: 600;
+}
+
+.achievement-field input,
+.achievement-field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d5d9e0;
+    border-radius: 7px;
+    font: inherit;
+}
+
+.achievement-field textarea {
+    resize: vertical;
+}
+
+.achievement-submit {
+    justify-self: start;
+    border: 0;
+    border-radius: 7px;
+    padding: 11px 16px;
+    background: #1e3c72;
+    color: white;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.achievement-submit:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.achievement-status {
+    min-height: 20px;
+    color: #555;
+}
+
+.achievement-status.error {
+    color: #b42318;
+}
+
+.achievement-status.success {
+    color: #16803c;
+}
+
+.profile-box {
+    margin-bottom: 20px;
+}
+
+.profile-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 18px;
+}
+
+.profile-details dt {
+    color: #777;
+    font-size: 13px;
+    margin-bottom: 5px;
+}
+
+.profile-details dd {
+    color: #1e3c72;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.student-list article {
+    padding: 14px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.student-list article:last-child {
+    border-bottom: 0;
+}
+
+.student-list h3 {
+    color: #1e3c72;
+    font-size: 16px;
+    margin-bottom: 6px;
+}
+
+.student-list p {
+    color: #555;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.student-list small {
+    color: #888;
+    display: block;
+    margin-top: 7px;
+}
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.table-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 380px;
+}
+
+.table-wrap th,
+.table-wrap td {
+    padding: 11px 9px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+}
+
+.table-wrap th {
+    color: #1e3c72;
+}
+
+.empty-state {
+    color: #777;
+    padding: 16px 0;
+}
+
+@media (max-width: 900px) {
+    .student-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 650px) {
+    body {
+        display: block;
+    }
+
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+    }
+
+    .logout {
+        position: static;
+        margin-top: 20px;
+    }
+
+    .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding: 20px;
+    }
+}

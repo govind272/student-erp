@@ -1,7 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
+const auth = require("../middleware/auth");
+const requireRole = require("../middleware/requireRole");
 
+router.use(auth, requireRole("admin"));
 
 // ===============================
 // GET ALL FACULTY-SUBJECT ASSIGNMENTS
@@ -16,7 +19,7 @@ router.get("/", (req, res) => {
             f.faculty_name,
             s.subject_code,
             s.subject_name
-        FROM faculty_subjects fs
+        FROM faculty_subject fs
         JOIN faculty f ON fs.faculty_id = f.faculty_id
         JOIN subjects s ON fs.subject_id = s.subject_id
     `;
@@ -48,7 +51,7 @@ router.post("/", (req, res) => {
 
 
     const sql = `
-        INSERT INTO faculty_subjects
+        INSERT INTO faculty_subject
         (faculty_id, subject_id)
         VALUES (?, ?)
     `;
@@ -89,7 +92,7 @@ router.delete("/:facultyId/:subjectId", (req, res) => {
 
 
     const sql = `
-        DELETE FROM faculty_subjects
+        DELETE FROM faculty_subject
         WHERE faculty_id = ?
         AND subject_id = ?
     `;

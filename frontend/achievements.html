@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Achievements - Student ERP</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="achievements.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo"><h2>Student ERP</h2></div>
+        <ul class="menu">
+            <li><a href="#" id="dashboardLink">Dashboard</a></li>
+            <li class="active">🏆 Student Achievements</li>
+        </ul>
+        <div class="logout" id="achievementLogout">🚪 Logout</div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h1>Student Achievements</h1>
+                <p>Student submissions visible to administration and faculty</p>
+            </div>
+            <div class="profile" id="staffProfile">👤 Staff</div>
+        </header>
+
+        <section class="content-box">
+            <p id="achievementStatus" class="achievement-status" role="status" aria-live="polite">
+                Loading achievements...
+            </p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Evidence</th>
+                        </tr>
+                    </thead>
+                    <tbody id="achievementTable"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <script src="achievement-client.js"></script>
+    <script src="achievements.js"></script>
+</body>
+</html>

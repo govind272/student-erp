@@ -1,7 +1,17 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
+const auth = require("../middleware/auth");
+const requireRole = require("../middleware/requireRole");
+const { hashPassword } = require("../utils/passwords");
+const path = require("path");
+const {
+    uploadDirectory,
+    removeAchievementPdf
+} = require("../middleware/achievementUpload");
+const promiseDb = db.promise();
 
+router.use(auth, requireRole("admin"));
 
 // GET ALL STUDENTS
 router.get("/", (req, res) => {
@@ -53,7 +63,7 @@ router.get("/approved", (req, res) => {
 
 
 // ADD STUDENT
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
 
     const {
         name,
@@ -64,7 +74,13 @@ router.post("/", (req, res) => {
         semester
     } = req.body;
 
-    const password = "123456";
+    let password;
+    try {
+        password = await hashPassword("123456");
+    } catch (error) {
+        console.error("Student password hashing error:", error);
+        return res.status(500).json({ message: "Unable to create student account" });
+    }
 
     const userSql = `
         INSERT INTO users (username, password, role, status)
@@ -170,24 +186,31 @@ router.put("/:id", (req, res) => {
 
 
 // DELETE STUDENT
-router.delete("/:id", (req, res) => {
-
-    const id = req.params.id;
-
-    const sql = "DELETE FROM students WHERE student_id = ?";
-
-    db.query(sql, [id], (err) => {
-
-        if (err) {
-            return res.status(500).json(err);
+router.delete("/:id", async (req, res) => {
+    try {
+        const [files] = await promiseDb.query(
+            'SELECT certificate_file FROM student_achievements WHERE student_id = ?',
+            [req.params.id]
+        );
+        const [result] = await promiseDb.query(
+            'DELETE FROM students WHERE student_id = ?',
+            [req.params.id]
+        );
+        if (!result.affectedRows) {
+            return res.status(404).json({ message: 'Student not found' });
         }
 
-        res.json({
-            message: "Student deleted successfully!"
-        });
+        await Promise.all(files
+            .filter((record) => /^[a-f0-9]{32}\.pdf$/i.test(record.certificate_file || ''))
+            .map((record) => removeAchievementPdf({
+                path: path.join(uploadDirectory, record.certificate_file)
+            })));
 
-    });
-
+        res.json({ message: "Student deleted successfully!" });
+    } catch (error) {
+        console.error('Student delete error:', error);
+        res.status(500).json({ message: 'Unable to delete student' });
+    }
 });
 
 

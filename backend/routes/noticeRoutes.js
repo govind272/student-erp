@@ -1,7 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
+const auth = require("../middleware/auth");
+const requireRole = require("../middleware/requireRole");
 
+router.use(auth, requireRole("admin"));
 
 // ===============================
 // GET ALL NOTICES

@@ -11,7 +11,7 @@ async function loadFaculty() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/faculty"
         );
 
@@ -44,7 +44,7 @@ async function loadSubjects() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/subjects"
         );
 
@@ -77,7 +77,7 @@ async function loadAssignments() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/faculty-subjects"
         );
 
@@ -160,7 +160,7 @@ async function assignSubject() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             "http://localhost:5000/faculty-subjects",
             {
 
@@ -225,7 +225,7 @@ async function removeAssignment(facultyId, subjectId) {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             `http://localhost:5000/faculty-subjects/${facultyId}/${subjectId}`,
             {
                 method: "DELETE"

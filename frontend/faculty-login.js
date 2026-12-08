@@ -36,6 +36,10 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         }
 
         // Token + name save karo
+        localStorage.removeItem('adminToken');
+        localStorage.removeItem('studentToken');
+        localStorage.removeItem('adminName');
+        localStorage.removeItem('studentName');
         localStorage.setItem('token', data.token);
         localStorage.setItem('facultyName', data.faculty.name);
         localStorage.setItem('facultyId', data.faculty.faculty_id);

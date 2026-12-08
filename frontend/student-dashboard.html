@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Home - Student ERP</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="student-dashboard.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo"><h2>Student ERP</h2></div>
+        <ul class="menu">
+            <li class="active">🏠 Student Home</li>
+            <li><a href="#achievements">🏆 My Achievements</a></li>
+            <li><a href="#notices">📢 Notices</a></li>
+            <li><a href="#assignments">📝 Assignments</a></li>
+            <li><a href="#attendance">📅 Attendance</a></li>
+            <li><a href="#results">📊 Results</a></li>
+        </ul>
+        <div class="logout" id="studentLogout">🚪 Logout</div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h1>Student Home</h1>
+                <p id="studentSubtitle">Your academic information</p>
+            </div>
+            <div class="profile" id="studentProfile">👤 Student</div>
+        </header>
+
+        <section class="content-box profile-box">
+            <h2>My Profile</h2>
+            <dl id="profileDetails" class="profile-details">
+                <div><dt>Name</dt><dd>Loading...</dd></div>
+            </dl>
+        </section>
+
+        <div class="student-grid">
+            <section class="content-box" id="achievements">
+                <h2>My Achievements</h2>
+                <p class="achievement-help">Your achievements are visible to you, admins, and faculty.</p>
+                <form id="achievementForm" class="achievement-form">
+                    <div class="achievement-field">
+                        <label for="achievementTitle">Title</label>
+                        <input type="text" id="achievementTitle" name="title" maxlength="200" required>
+                    </div>
+                    <div class="achievement-field">
+                        <label for="achievementCategory">Category</label>
+                        <input type="text" id="achievementCategory" name="category" maxlength="100" placeholder="Academic, sports, arts..." required>
+                    </div>
+                    <div class="achievement-field">
+                        <label for="achievementDate">Achievement date</label>
+                        <input type="date" id="achievementDate" name="achievement_date" required>
+                    </div>
+                    <div class="achievement-field">
+                        <label for="achievementDescription">Description</label>
+                        <textarea id="achievementDescription" name="description" rows="3" maxlength="10000" required></textarea>
+                    </div>
+                    <div class="achievement-field">
+                        <label for="certificateLink">Certificate link (optional)</label>
+                        <input type="url" id="certificateLink" name="certificate_link" placeholder="https://...">
+                    </div>
+                    <div class="achievement-field">
+                        <label for="certificateFile">Certificate PDF (optional, max 10 MB)</label>
+                        <input type="file" id="certificateFile" name="certificate" accept=".pdf,application/pdf">
+                    </div>
+                    <button class="achievement-submit" id="achievementSubmit" type="submit">Add achievement</button>
+                    <p class="achievement-status" id="achievementStatus" role="status" aria-live="polite"></p>
+                </form>
+                <div id="achievementsList" class="student-list">Loading achievements...</div>
+            </section>
+            <section class="content-box" id="notices">
+                <h2>Notices</h2>
+                <div id="noticesList" class="student-list">Loading notices...</div>
+            </section>
+            <section class="content-box" id="assignments">
+                <h2>Assignments</h2>
+                <div id="assignmentsList" class="student-list">Loading assignments...</div>
+            </section>
+            <section class="content-box" id="attendance">
+                <h2>Attendance</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Subject</th><th>Attended</th><th>Total</th><th>Rate</th></tr></thead>
+                        <tbody id="attendanceTable"><tr><td colspan="4">Loading attendance...</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="content-box" id="results">
+                <h2>Results</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Subject</th><th>Internal</th><th>External</th></tr></thead>
+                        <tbody id="resultsTable"><tr><td colspan="3">Loading results...</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+    <script src="achievement-client.js"></script>
+    <script src="student-dashboard.js"></script>
+</body>
+</html>
