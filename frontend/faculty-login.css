@@ -123,3 +123,18 @@ button:disabled {
     color: #1e2a78;
     font-weight: bold;
 }
+
+.portal-link {
+    margin-top: 14px;
+}
+
+.portal-link a {
+    color: #1e2a78;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.portal-link a:hover,
+.portal-link a:focus-visible {
+    text-decoration: underline;
+}

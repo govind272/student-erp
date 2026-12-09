@@ -1,4 +1,10 @@
 const STUDENT_API = 'http://localhost:5000/student-portal';
+const studentCharts = {};
+const studentActivityData = {
+    notices: [],
+    assignments: [],
+    achievements: []
+};
 
 async function studentRequest(path, options = {}) {
     const token = localStorage.getItem('studentToken');
@@ -73,6 +79,240 @@ function renderList(container, items, titleKey, bodyKey, detailFormatter) {
     });
 }
 
+function normalizeStudentDepartment(branch) {
+    const department = String(branch || '').trim().toUpperCase();
+    if (!department) return 'Student';
+    return department === 'CSE' ? 'IT' : department;
+}
+
+function updateStudentDate() {
+    const now = new Date();
+    document.getElementById('studentDashboardDate').textContent =
+        now.toLocaleDateString(undefined, {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+        });
+    document.getElementById('studentDashboardTime').textContent =
+        now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
+
+function updateStudentChartState(canvasId, stateId, message) {
+    const canvas = document.getElementById(canvasId);
+    const state = document.getElementById(stateId);
+    if (studentCharts[canvasId]) {
+        studentCharts[canvasId].destroy();
+        delete studentCharts[canvasId];
+    }
+    canvas.hidden = Boolean(message);
+    state.hidden = !message;
+    state.textContent = message || '';
+}
+
+function createStudentChart(canvasId, stateId, config) {
+    if (typeof Chart === 'undefined') {
+        updateStudentChartState(
+            canvasId,
+            stateId,
+            'Charts could not be loaded. Check frontend dependencies.'
+        );
+        return;
+    }
+    updateStudentChartState(canvasId, stateId, '');
+    studentCharts[canvasId] = new Chart(document.getElementById(canvasId), config);
+}
+
+function renderStudentAttendanceChart(attendance) {
+    const attended = (attendance || []).reduce(
+        (total, record) => total + Number(record.attended_classes || 0),
+        0
+    );
+    const total = (attendance || []).reduce(
+        (sum, record) => sum + Number(record.total_classes || 0),
+        0
+    );
+    const summary = document.getElementById('studentAttendanceSummary');
+    if (!Number.isFinite(total) || total <= 0 ||
+        !Number.isFinite(attended) || attended < 0 || attended > total) {
+        updateStudentChartState(
+            'studentAttendanceChart',
+            'studentAttendanceChartState',
+            total > 0
+                ? 'Recorded attendance totals are inconsistent.'
+                : 'No attendance has been recorded yet.'
+        );
+        summary.textContent = total > 0
+            ? 'Please review your attendance records.'
+            : 'Attendance totals are not available.';
+        return;
+    }
+
+    const absent = total - attended;
+    const rate = (attended / total) * 100;
+    summary.textContent =
+        `${rate.toFixed(1)}% attendance · ${attended.toLocaleString()} present of ${total.toLocaleString()} recorded classes`;
+    createStudentChart('studentAttendanceChart', 'studentAttendanceChartState', {
+        type: 'doughnut',
+        data: {
+            labels: ['Attended', 'Missed'],
+            datasets: [{
+                data: [attended, absent],
+                backgroundColor: ['#3157c8', '#e7ecf4'],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '72%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        pointStyle: 'circle',
+                        padding: 18,
+                        color: '#58657a'
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: (context) =>
+                            `${context.label}: ${Number(context.parsed).toLocaleString()} classes`
+                    }
+                }
+            }
+        }
+    });
+}
+
+function renderStudentResultsChart(results) {
+    const subjects = Array.isArray(results)
+        ? results.filter((result) =>
+            result.internal_marks !== null || result.external_marks !== null
+        )
+        : [];
+    if (!subjects.length) {
+        updateStudentChartState(
+            'studentResultsChart',
+            'studentResultsChartState',
+            'No results have been recorded yet.'
+        );
+        return;
+    }
+
+    createStudentChart('studentResultsChart', 'studentResultsChartState', {
+        type: 'bar',
+        data: {
+            labels: subjects.map((result) =>
+                `${result.subject_code || ''} ${result.subject_name || ''}`.trim()
+            ),
+            datasets: [
+                {
+                    label: 'Internal',
+                    data: subjects.map((result) => result.internal_marks),
+                    backgroundColor: '#3157c8',
+                    borderRadius: 5,
+                    maxBarThickness: 26
+                },
+                {
+                    label: 'External',
+                    data: subjects.map((result) => result.external_marks),
+                    backgroundColor: '#16a7a1',
+                    borderRadius: 5,
+                    maxBarThickness: 26
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        pointStyle: 'circle',
+                        padding: 16,
+                        color: '#58657a'
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: '#728099' } },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#edf1f7' },
+                    ticks: { color: '#728099' }
+                }
+            }
+        }
+    });
+}
+
+function renderStudentRecentUpdates() {
+    const activities = [];
+    studentActivityData.notices.forEach((notice) => activities.push({
+        kind: 'notice',
+        icon: '📢',
+        title: 'College notice',
+        detail: notice.title || 'Untitled notice',
+        date: notice.posted_date
+    }));
+    studentActivityData.assignments.forEach((assignment) => activities.push({
+        kind: 'assignment',
+        icon: '📌',
+        title: 'Assignment due',
+        detail: `${assignment.subject_code || ''} ${assignment.title || ''}`.trim(),
+        date: assignment.due_date
+    }));
+    studentActivityData.achievements.forEach((achievement) => activities.push({
+        kind: 'achievement',
+        icon: '🏆',
+        title: 'Achievement added',
+        detail: achievement.title || 'Student achievement',
+        date: achievement.achievement_date
+    }));
+    activities.sort((first, second) =>
+        new Date(second.date || 0).getTime() - new Date(first.date || 0).getTime()
+    );
+
+    const container = document.getElementById('studentRecentUpdates');
+    container.replaceChildren();
+    if (!activities.length) {
+        const state = document.createElement('p');
+        state.className = 'dashboard-inline-state';
+        state.textContent = 'No recent notices, assignments, or achievements are available.';
+        container.appendChild(state);
+        return;
+    }
+
+    activities.slice(0, 5).forEach((activity) => {
+        const row = document.createElement('article');
+        row.className = 'dashboard-activity-item';
+        const icon = document.createElement('span');
+        icon.className = `dashboard-activity-icon dashboard-activity-${activity.kind}`;
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = activity.icon;
+        const copy = document.createElement('div');
+        copy.className = 'dashboard-activity-copy';
+        const title = document.createElement('strong');
+        title.textContent = activity.title;
+        const detail = document.createElement('span');
+        detail.textContent = activity.detail;
+        copy.append(title, detail);
+        const date = document.createElement('time');
+        const parsedDate = new Date(activity.date || 0);
+        date.textContent = activity.date && !Number.isNaN(parsedDate.getTime())
+            ? parsedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+            : 'Date unavailable';
+        row.append(icon, copy, date);
+        container.appendChild(row);
+    });
+}
+
 async function loadProfile() {
     const profile = await studentRequest('/profile');
     const profileDetails = document.getElementById('profileDetails');
@@ -81,7 +321,7 @@ async function loadProfile() {
         ['Enrollment', profile.enrollment_no],
         ['Email', profile.email],
         ['Phone', profile.phone],
-        ['Branch', profile.branch],
+        ['Branch', normalizeStudentDepartment(profile.branch)],
         ['Semester', profile.semester],
         ['Year', profile.year]
     ];
@@ -97,13 +337,16 @@ async function loadProfile() {
         wrapper.append(term, description);
         profileDetails.appendChild(wrapper);
     });
-    document.getElementById('studentProfile').textContent = `👤 ${profile.name}`;
+    document.getElementById('studentProfile').textContent = `👤 ${profile.name || 'Student'}`;
+    document.getElementById('studentGreetingName').textContent = profile.name || 'Student';
     document.getElementById('studentSubtitle').textContent =
-        `${profile.branch || 'Student'} · Semester ${profile.semester || '-'}`;
+        `${normalizeStudentDepartment(profile.branch)} · Semester ${profile.semester || '-'}`;
 }
 
 async function loadNotices() {
     const notices = await studentRequest('/notices');
+    studentActivityData.notices = notices;
+    renderStudentRecentUpdates();
     renderList(
         document.getElementById('noticesList'),
         notices,
@@ -117,6 +360,9 @@ async function loadNotices() {
 
 async function loadAssignments() {
     const assignments = await studentRequest('/assignments');
+    document.getElementById('studentAssignmentsCount').textContent = String(assignments.length);
+    studentActivityData.assignments = assignments;
+    renderStudentRecentUpdates();
     renderList(
         document.getElementById('assignmentsList'),
         assignments,
@@ -131,6 +377,18 @@ async function loadAssignments() {
 async function loadAttendance() {
     const attendance = await studentRequest('/attendance');
     const table = document.getElementById('attendanceTable');
+    const attendedClasses = attendance.reduce(
+        (total, record) => total + Number(record.attended_classes || 0),
+        0
+    );
+    const totalClasses = attendance.reduce(
+        (total, record) => total + Number(record.total_classes || 0),
+        0
+    );
+    document.getElementById('studentAttendanceRate').textContent = totalClasses > 0
+        ? `${((attendedClasses / totalClasses) * 100).toFixed(1)}%`
+        : '—';
+    renderStudentAttendanceChart(attendance);
     if (attendance.length === 0) {
         setEmptyRow(table, 4, 'No attendance records are available.');
         return;
@@ -152,6 +410,8 @@ async function loadAttendance() {
 async function loadResults() {
     const results = await studentRequest('/results');
     const table = document.getElementById('resultsTable');
+    document.getElementById('studentResultsCount').textContent = String(results.length);
+    renderStudentResultsChart(results);
     if (results.length === 0) {
         setEmptyRow(table, 3, 'No results are available.');
         return;
@@ -175,6 +435,10 @@ function setAchievementStatus(message, type) {
 
 function renderAchievements(achievements) {
     const container = document.getElementById('achievementsList');
+    document.getElementById('studentAchievementsCount').textContent =
+        String(achievements.length);
+    studentActivityData.achievements = achievements;
+    renderStudentRecentUpdates();
     container.replaceChildren();
     if (achievements.length === 0) {
         container.textContent = 'You have not added any achievements yet.';
@@ -280,11 +544,35 @@ const dashboardTasks = [
     [loadResults, document.getElementById('resultsTable')]
 ];
 
+updateStudentDate();
+window.setInterval(updateStudentDate, 60_000);
+
 Promise.all(dashboardTasks.map(async ([load, container]) => {
     try {
         await load();
     } catch (error) {
         console.error('Student dashboard data error:', error);
         container.textContent = error.message || 'Unable to load this section.';
+        if (load === loadAttendance) {
+            document.getElementById('studentAttendanceRate').textContent = 'Unavailable';
+            document.getElementById('studentAttendanceSummary').textContent =
+                'Attendance data is currently unavailable.';
+            updateStudentChartState(
+                'studentAttendanceChart',
+                'studentAttendanceChartState',
+                error.message || 'Attendance data is currently unavailable.'
+            );
+        } else if (load === loadResults) {
+            document.getElementById('studentResultsCount').textContent = 'Unavailable';
+            updateStudentChartState(
+                'studentResultsChart',
+                'studentResultsChartState',
+                error.message || 'Results data is currently unavailable.'
+            );
+        } else if (load === loadAssignments) {
+            document.getElementById('studentAssignmentsCount').textContent = 'Unavailable';
+        } else if (load === loadAchievements) {
+            document.getElementById('studentAchievementsCount').textContent = 'Unavailable';
+        }
     }
 }));

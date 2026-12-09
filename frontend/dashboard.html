@@ -3,145 +3,209 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Student ERP Dashboard</title>
-
+    <meta name="theme-color" content="#172554">
+    <title>Rajkiya Engineering College, Bijnor | Admin Dashboard</title>
     <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="erp-ui.css">
 </head>
-
 <body>
-
-    <!-- Sidebar -->
-    <aside class="sidebar">
-
-        <div class="logo">
-            <h2>Student ERP</h2>
-        </div>
-
-        <ul class="menu">
-            <li class="active">🏠 Dashboard</li>
-             
-            </li>
-
-            <li onclick="window.location.href='students.html'">
-                🎓 Students
-            </li>
-
-            <li onclick="window.location.href='faculty.html'">
-                👨‍🏫 Faculty
-            </li>
-
-            <li onclick="window.location.href='subjects.html'">
-                📚 Subjects
-            </li>
-
-            <li onclick="window.location.href='notices.html'">
-                📢 Notices
-            </li>
-
-            <li onclick="window.location.href='timetable.html'">
-                📅 Timetable
-            </li>
-
-            <li onclick="window.location.href='fees.html'">
-                💰 Fees
-            </li>
-            <li onclick="window.location.href='achievements.html'">
-                🏆 Student Achievements
-            </li>
-            <li>📅 Attendance</li>
-            <li>📊 Results</li>
-            <li>📝 Assignments</li>
-          
-        </ul>
-
-        <div class="logout">
-            🚪 Logout
-        </div>
-
+    <aside class="sidebar" aria-label="Main navigation">
+        <div class="logo"></div>
+        <ul class="menu"></ul>
+        <button class="logout" type="button">Log out</button>
     </aside>
 
-
-    <!-- Main Content -->
     <main class="main-content">
-
-        <!-- Top Bar -->
         <header class="topbar">
-
-            <div>
-                <h1>Dashboard</h1>
-                <p>Welcome to Student ERP Portal 👋</p>
+            <div class="topbar-heading">
+                <h1>Admin Dashboard</h1>
+                <p>Rajkiya Engineering College, Bijnor</p>
             </div>
-
-            <div class="profile" id="adminProfile">
-                👤 Admin
-            </div>
-
         </header>
 
-
-        <!-- Cards -->
-        <section class="cards">
-
-            <div class="card">
-                <div class="icon">👨‍🎓</div>
-                <div>
-                    <p>Total Students</p>
-                    <h2 id="totalStudents">0</h2>
+        <div class="dashboard-page">
+            <section class="dashboard-hero" aria-labelledby="dashboardWelcome">
+                <div class="dashboard-hero-copy">
+                    <p class="dashboard-eyebrow">COLLEGE ADMINISTRATION</p>
+                    <h2 id="dashboardWelcome">Welcome back, <span id="adminGreetingName">Admin</span></h2>
+                    <p>Here is the latest overview of your college operations.</p>
                 </div>
-            </div>
-
-            <div class="card">
-                <div class="icon">👨‍🏫</div>
-                <div>
-                    <p>Total Faculty</p>
-                    <h2 id="totalFaculty">0</h2>
+                <div class="dashboard-date-card">
+                    <span>Today</span>
+                    <strong id="dashboardDate">Loading date...</strong>
+                    <small id="dashboardTime">Loading time...</small>
                 </div>
-            </div>
+            </section>
 
-            <div class="card">
-                <div class="icon">📚</div>
-                <div>
-                    <p>Total Subjects</p>
-                    <h2 id="totalSubjects">0</h2>
+            <section class="cards dashboard-kpis" aria-label="College overview">
+                <article class="card dashboard-kpi-card dashboard-kpi-students">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">🎓</span>
+                    <div class="dashboard-kpi-copy">
+                        <p>Total Students</p>
+                        <strong id="totalStudents" aria-live="polite">—</strong>
+                        <small>Student records</small>
+                    </div>
+                </article>
+                <article class="card dashboard-kpi-card dashboard-kpi-faculty">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">👩‍🏫</span>
+                    <div class="dashboard-kpi-copy">
+                        <p>Total Faculty</p>
+                        <strong id="totalFaculty" aria-live="polite">—</strong>
+                        <small>Faculty records</small>
+                    </div>
+                </article>
+                <article class="card dashboard-kpi-card dashboard-kpi-subjects">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">📚</span>
+                    <div class="dashboard-kpi-copy">
+                        <p>Total Subjects</p>
+                        <strong id="totalSubjects" aria-live="polite">—</strong>
+                        <small>Subjects in ERP</small>
+                    </div>
+                </article>
+                <a class="card dashboard-kpi-card dashboard-kpi-pending" href="pending-students.html">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">⏳</span>
+                    <span class="dashboard-kpi-copy">
+                        <span class="dashboard-kpi-label">Pending Approvals</span>
+                        <strong id="pendingStudentCount" aria-live="polite">—</strong>
+                        <small>Student registrations to review</small>
+                    </span>
+                    <span class="dashboard-kpi-arrow" aria-hidden="true">↗</span>
+                </a>
+            </section>
+
+            <section class="dashboard-chart-grid" aria-label="College analytics">
+                <article class="dashboard-panel dashboard-chart-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Student Enrollment Trend</h2>
+                            <p>New registrations · last six months</p>
+                        </div>
+                        <span class="dashboard-panel-icon" aria-hidden="true">↗</span>
+                    </div>
+                    <div class="dashboard-chart-wrap">
+                        <canvas id="enrollmentTrendChart" role="img"
+                            aria-label="Student registrations over the last six months"></canvas>
+                        <p class="dashboard-chart-state" id="enrollmentTrendState" hidden></p>
+                    </div>
+                </article>
+
+                <article class="dashboard-panel dashboard-chart-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Attendance Overview</h2>
+                            <p>Recorded cumulative attendance</p>
+                        </div>
+                        <span class="dashboard-panel-icon" aria-hidden="true">◉</span>
+                    </div>
+                    <div class="dashboard-chart-wrap dashboard-doughnut-wrap">
+                        <canvas id="attendanceOverviewChart" role="img"
+                            aria-label="Present and absent class totals"></canvas>
+                        <p class="dashboard-chart-state" id="attendanceOverviewState" hidden></p>
+                    </div>
+                    <p class="dashboard-chart-caption" id="attendanceSummary">Loading attendance...</p>
+                </article>
+
+                <article class="dashboard-panel dashboard-chart-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Students by Department</h2>
+                            <p>Current student records</p>
+                        </div>
+                        <span class="dashboard-panel-icon" aria-hidden="true">◌</span>
+                    </div>
+                    <div class="dashboard-chart-wrap dashboard-doughnut-wrap">
+                        <canvas id="departmentDistributionChart" role="img"
+                            aria-label="Student distribution by department"></canvas>
+                        <p class="dashboard-chart-state" id="departmentDistributionState" hidden></p>
+                    </div>
+                    <p class="dashboard-chart-caption">
+                        Legacy CSE records are shown as IT; stored database values are unchanged.
+                    </p>
+                </article>
+            </section>
+
+            <section class="dashboard-panel dashboard-performance-panel">
+                <div class="dashboard-panel-heading">
+                    <div>
+                        <h2>Academic Performance Overview</h2>
+                        <p>Recorded subject averages · internal and external marks</p>
+                    </div>
+                    <span class="dashboard-panel-icon" aria-hidden="true">▥</span>
                 </div>
-            </div>
-
-            <div class="card">
-                <div class="icon">📢</div>
-                <div>
-                    <p id="pendingStudents">Pending Students </p>
-                    <h2 id="pendingStudentCount">0</h2>
+                <div class="dashboard-chart-wrap dashboard-performance-chart-wrap">
+                    <canvas id="academicPerformanceChart" role="img"
+                        aria-label="Average recorded internal and external marks by subject"></canvas>
+                    <p class="dashboard-chart-state" id="academicPerformanceState" hidden></p>
                 </div>
-            </div>
+                <p class="dashboard-panel-note">
+                    Marks are shown on the existing record scale; no percentage conversion is applied.
+                </p>
+            </section>
 
-        </section>
+            <section class="dashboard-lower-grid" aria-label="Recent activity and actions">
+                <article class="dashboard-panel dashboard-activity-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Recent Activities</h2>
+                            <p>Latest recorded ERP events</p>
+                        </div>
+                    </div>
+                    <div id="recentActivities" class="dashboard-activity-list" aria-live="polite">
+                        <p class="dashboard-inline-state">Loading activity...</p>
+                    </div>
+                    <p class="dashboard-panel-note">
+                        Approval history is not recorded in the current database.
+                    </p>
+                </article>
 
+                <article class="dashboard-panel dashboard-approvals-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Pending Approvals</h2>
+                            <p>Review student registrations</p>
+                        </div>
+                        <a class="dashboard-text-link" href="pending-students.html">View all <span aria-hidden="true">→</span></a>
+                    </div>
+                    <div class="dashboard-table-wrap">
+                        <table class="dashboard-approvals-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Student</th>
+                                    <th scope="col">Enrollment</th>
+                                    <th scope="col">Department / Year</th>
+                                    <th scope="col">Submitted</th>
+                                    <th scope="col">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pendingApprovalsBody">
+                                <tr><td class="dashboard-table-state" colspan="5">Loading pending registrations...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
 
-        <!-- Recent Activity -->
-        <section class="content-box">
-
-            <h2>Recent Activities</h2>
-
-            <div class="activity">
-                <span>📢 New examination notice posted</span>
-                <small>Today</small>
-            </div>
-
-            <div class="activity">
-                <span>📝 New assignment added for DBMS</span>
-                <small>Today</small>
-            </div>
-
-            <div class="activity">
-                <span>📅 Attendance updated</span>
-                <small>Yesterday</small>
-            </div>
-
-        </section>
-
+                <article class="dashboard-panel dashboard-actions-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Quick Actions</h2>
+                            <p>Common administration tasks</p>
+                        </div>
+                    </div>
+                    <nav class="dashboard-quick-links" aria-label="Quick actions">
+                        <a href="students.html"><span aria-hidden="true">＋</span><span>Add Student</span><span aria-hidden="true">→</span></a>
+                        <a href="faculty.html"><span aria-hidden="true">＋</span><span>Add Faculty</span><span aria-hidden="true">→</span></a>
+                        <a href="subjects.html"><span aria-hidden="true">＋</span><span>Add Subject</span><span aria-hidden="true">→</span></a>
+                        <a href="notices.html"><span aria-hidden="true">＋</span><span>Publish Notice</span><span aria-hidden="true">→</span></a>
+                    </nav>
+                </article>
+            </section>
+        </div>
     </main>
-<script src="api.js"></script>
-<script src="dashboard.js"></script>
+
+    <div id="dashboardToast" class="dashboard-toast" role="status" aria-live="polite"></div>
+    <script src="api.js"></script>
+    <script src="node_modules/chart.js/dist/chart.umd.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="erp-ui.js"></script>
 </body>
 </html>

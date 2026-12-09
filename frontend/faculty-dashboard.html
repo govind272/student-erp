@@ -1,171 +1,173 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Faculty Dashboard</title>
-
+    <meta name="theme-color" content="#172554">
+    <title>Rajkiya Engineering College, Bijnor | Faculty Dashboard</title>
+    <link rel="stylesheet" href="dashboard.css">
     <link rel="stylesheet" href="faculty-dashboard.css">
+    <link rel="stylesheet" href="erp-ui.css">
+    <link rel="stylesheet" href="portal-dashboard.css">
 </head>
-
 <body>
-
-    <!-- ===============================
-         SIDEBAR
-    ================================ -->
-
-    <aside class="sidebar">
-
-        <div class="logo">
-            <h2>Student ERP</h2>
-        </div>
-
-        <ul class="menu">
-
-            <li class="active">🏠 Dashboard</li>
-
-            <li><a href="faculty-academics.html#subjects">📚 My Subjects</a></li>
-
-            <li><a href="faculty-academics.html#students">👨‍🎓 Students</a></li>
-
-            <li><a href="faculty-academics.html#attendance">📝 Attendance</a></li>
-
-            <li><a href="faculty-academics.html#results">📊 Results</a></li>
-
-            <li><a href="faculty-academics.html#assignments">📌 Assignments</a></li>
-
-            <li><a href="faculty-academics.html#notices">📢 Notices</a></li>
-
-            <li><a href="faculty-academics.html#timetable">📅 Timetable</a></li>
-            <li><a href="achievements.html">🏆 Student Achievements</a></li>
-
-        </ul>
-
-        <div class="logout" id="logoutBtn">
-            🚪 Logout
-        </div>
-
+    <aside class="sidebar" aria-label="Faculty navigation">
+        <div class="logo"></div>
+        <ul class="menu"></ul>
+        <button class="logout" id="logoutBtn" type="button">Log out</button>
     </aside>
 
-
-    <!-- ===============================
-         MAIN CONTENT
-    ================================ -->
-
     <main class="main-content">
-
-        <!-- TOPBAR -->
-
         <header class="topbar">
-
-            <div>
-                <h1>👨‍🏫 Faculty Dashboard</h1>
-
-                <p>Welcome to Faculty Management Panel</p>
+            <div class="topbar-heading">
+                <h1>Faculty Dashboard</h1>
+                <p>Rajkiya Engineering College, Bijnor</p>
             </div>
-
-            <div class="profile" id="facultyName">
-                👤 Faculty
-            </div>
-
         </header>
 
-
-        <!-- ===============================
-             DASHBOARD CARDS
-        ================================ -->
-
-        <section class="cards">
-
-            <div class="card">
-                <div class="card-icon">📚</div>
-
-                <div>
-                    <h3>My Subjects</h3>
-                    <p id="totalSubjects">0</p>
+        <div class="dashboard-page portal-dashboard faculty-dashboard">
+            <section class="dashboard-hero" aria-labelledby="facultyWelcome">
+                <div class="dashboard-hero-copy">
+                    <p class="dashboard-eyebrow">FACULTY WORKSPACE</p>
+                    <h2 id="facultyWelcome">Welcome back, <span id="welcomeText">Faculty</span></h2>
+                    <p>Your teaching schedule, subjects, and academic tasks at a glance.</p>
                 </div>
-            </div>
-
-
-            <div class="card">
-                <div class="card-icon">👨‍🎓</div>
-
-                <div>
-                    <h3>Total Students</h3>
-                    <p id="totalStudents">0</p>
+                <div class="dashboard-date-card">
+                    <span id="facultyTodayLabel">Today</span>
+                    <strong id="facultyDashboardDate">Loading date...</strong>
+                    <small id="facultyDashboardTime">Loading time...</small>
                 </div>
-            </div>
+            </section>
 
+            <section class="cards dashboard-kpis portal-kpis" aria-label="Faculty overview">
+                <article class="card dashboard-kpi-card dashboard-kpi-subjects">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">📚</span>
+                    <div class="dashboard-kpi-copy">
+                        <p>My Subjects</p>
+                        <strong id="totalSubjects" aria-live="polite">—</strong>
+                        <small>Assigned subjects</small>
+                    </div>
+                </article>
+                <article class="card dashboard-kpi-card dashboard-kpi-students">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">🎓</span>
+                    <div class="dashboard-kpi-copy">
+                        <p>Total Students</p>
+                        <strong id="totalStudents" aria-live="polite">—</strong>
+                        <small>Across assigned subjects</small>
+                    </div>
+                </article>
+                <article class="card dashboard-kpi-card dashboard-kpi-faculty">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">🗓️</span>
+                    <div class="dashboard-kpi-copy">
+                        <p>Today's Classes</p>
+                        <strong id="todayClasses" aria-live="polite">—</strong>
+                        <small>From your timetable</small>
+                    </div>
+                </article>
+                <a class="card dashboard-kpi-card dashboard-kpi-pending"
+                    href="faculty-academics.html#attendance">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">📝</span>
+                    <span class="dashboard-kpi-copy">
+                        <span class="dashboard-kpi-label">Pending Attendance</span>
+                        <strong id="pendingAttendance" aria-live="polite">—</strong>
+                        <small>Assigned subjects to review</small>
+                    </span>
+                    <span class="dashboard-kpi-arrow" aria-hidden="true">↗</span>
+                </a>
+            </section>
 
-            <div class="card">
-                <div class="card-icon">📅</div>
+            <section class="dashboard-chart-grid portal-faculty-charts" aria-label="Teaching overview">
+                <article class="dashboard-panel dashboard-chart-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Weekly Teaching Schedule</h2>
+                            <p>Classes listed in your timetable</p>
+                        </div>
+                        <span class="dashboard-panel-icon" aria-hidden="true">▥</span>
+                    </div>
+                    <div class="dashboard-chart-wrap">
+                        <canvas id="facultyWeeklyScheduleChart" role="img"
+                            aria-label="Number of scheduled faculty classes by weekday"></canvas>
+                        <p class="dashboard-chart-state" id="facultyWeeklyScheduleState" hidden></p>
+                    </div>
+                </article>
 
-                <div>
-                    <h3>Today's Classes</h3>
-                    <p id="todayClasses">0</p>
-                </div>
-            </div>
+                <article class="dashboard-panel dashboard-chart-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Subjects by Department</h2>
+                            <p>Your assigned teaching load</p>
+                        </div>
+                        <span class="dashboard-panel-icon" aria-hidden="true">◌</span>
+                    </div>
+                    <div class="dashboard-chart-wrap dashboard-doughnut-wrap">
+                        <canvas id="facultySubjectsChart" role="img"
+                            aria-label="Assigned subjects grouped by department"></canvas>
+                        <p class="dashboard-chart-state" id="facultySubjectsState" hidden></p>
+                    </div>
+                </article>
 
+                <article class="dashboard-panel dashboard-today-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Today's Classes</h2>
+                            <p id="facultyScheduleDay">Your scheduled classes today</p>
+                        </div>
+                        <a class="dashboard-text-link" href="faculty-academics.html#timetable">Timetable <span aria-hidden="true">→</span></a>
+                    </div>
+                    <div id="facultyTodaySchedule" class="portal-schedule-list" aria-live="polite">
+                        <p class="dashboard-inline-state">Loading your timetable...</p>
+                    </div>
+                </article>
+            </section>
 
-            <div class="card">
-                <div class="card-icon">📝</div>
+            <section class="dashboard-lower-grid portal-faculty-lower" aria-label="Teaching tasks">
+                <article class="dashboard-panel dashboard-activity-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Recent Updates</h2>
+                            <p>Latest assignments and college notices</p>
+                        </div>
+                    </div>
+                    <div id="facultyRecentUpdates" class="dashboard-activity-list" aria-live="polite">
+                        <p class="dashboard-inline-state">Loading updates...</p>
+                    </div>
+                </article>
 
-                <div>
-                    <h3>Pending Attendance</h3>
-                    <p id="pendingAttendance">0</p>
-                </div>
-            </div>
+                <article class="dashboard-panel portal-subjects-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>My Subjects</h2>
+                            <p>Subjects assigned to your faculty account</p>
+                        </div>
+                        <a class="dashboard-text-link" href="faculty-academics.html#subjects">View all <span aria-hidden="true">→</span></a>
+                    </div>
+                    <div id="facultySubjectList" class="portal-subject-list" aria-live="polite">
+                        <p class="dashboard-inline-state">Loading assigned subjects...</p>
+                    </div>
+                </article>
 
-        </section>
-
-
-        <!-- ===============================
-             WELCOME BOX
-        ================================ -->
-
-        <section class="welcome-box">
-
-            <h2 id="welcomeText">Welcome, Faculty 👋</h2>
-
-            <p>
-                Manage your subjects, students, attendance,
-                results and timetable from here.
-            </p>
-
-        </section>
-
-
-        <!-- ===============================
-             QUICK ACTIONS
-        ================================ -->
-
-        <section class="quick-box">
-
-            <h2>Quick Actions</h2>
-
-            <div class="quick-actions">
-
-                <a href="faculty-academics.html#attendance">📝 Mark Attendance</a>
-
-                <a href="faculty-academics.html#results">📊 Enter Results</a>
-
-                <a href="faculty-academics.html#subjects">📚 View Subjects</a>
-
-                <a href="faculty-academics.html#students">👨‍🎓 View Students</a>
-
-                <a href="faculty-academics.html#assignments">📌 Manage Assignments</a>
-
-            </div>
-
-        </section>
-
+                <article class="dashboard-panel dashboard-actions-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Quick Actions</h2>
+                            <p>Jump back into your teaching tasks</p>
+                        </div>
+                    </div>
+                    <nav class="dashboard-quick-links" aria-label="Faculty quick actions">
+                        <a href="faculty-academics.html#attendance"><span aria-hidden="true">＋</span><span>Mark Attendance</span><span aria-hidden="true">→</span></a>
+                        <a href="faculty-academics.html#results"><span aria-hidden="true">＋</span><span>Enter Results</span><span aria-hidden="true">→</span></a>
+                        <a href="faculty-academics.html#assignments"><span aria-hidden="true">＋</span><span>Manage Assignments</span><span aria-hidden="true">→</span></a>
+                        <a href="faculty-academics.html#students"><span aria-hidden="true">＋</span><span>View Students</span><span aria-hidden="true">→</span></a>
+                    </nav>
+                </article>
+            </section>
+        </div>
     </main>
 
-
+    <div id="facultyDashboardToast" class="dashboard-toast" role="status" aria-live="polite"></div>
+    <script src="node_modules/chart.js/dist/chart.umd.js"></script>
     <script src="faculty-dashboard.js"></script>
-
+    <script src="erp-ui.js"></script>
 </body>
-
 </html>

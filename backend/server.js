@@ -146,10 +146,12 @@ app.get("/pending-students", auth, requireRole("admin"), (req, res) => {
             s.email,
             s.phone,
             s.branch,
+            s.year,
             s.semester,
             u.user_id,
             u.username,
-            u.status
+            u.status,
+            u.created_at AS registration_date
         FROM students s
         JOIN users u ON s.user_id = u.user_id
         WHERE u.status = 'pending'

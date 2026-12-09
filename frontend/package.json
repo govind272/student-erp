@@ -1,0 +1,9 @@
+{
+  "name": "student-erp-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Static frontend dependencies for Student ERP",
+  "dependencies": {
+    "chart.js": "^4.5.1"
+  }
+}

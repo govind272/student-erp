@@ -3,103 +3,221 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Home - Student ERP</title>
+    <meta name="theme-color" content="#172554">
+    <title>Rajkiya Engineering College, Bijnor | Student Home</title>
     <link rel="stylesheet" href="dashboard.css">
     <link rel="stylesheet" href="student-dashboard.css">
+    <link rel="stylesheet" href="erp-ui.css">
+    <link rel="stylesheet" href="portal-dashboard.css">
 </head>
 <body>
-    <aside class="sidebar">
-        <div class="logo"><h2>Student ERP</h2></div>
-        <ul class="menu">
-            <li class="active">🏠 Student Home</li>
-            <li><a href="#achievements">🏆 My Achievements</a></li>
-            <li><a href="#notices">📢 Notices</a></li>
-            <li><a href="#assignments">📝 Assignments</a></li>
-            <li><a href="#attendance">📅 Attendance</a></li>
-            <li><a href="#results">📊 Results</a></li>
-        </ul>
-        <div class="logout" id="studentLogout">🚪 Logout</div>
+    <aside class="sidebar" aria-label="Student navigation">
+        <div class="logo"></div>
+        <ul class="menu"></ul>
+        <button class="logout" id="studentLogout" type="button">Log out</button>
     </aside>
 
     <main class="main-content">
         <header class="topbar">
-            <div>
-                <h1>Student Home</h1>
+            <div class="topbar-heading">
+                <h1>Student Dashboard</h1>
                 <p id="studentSubtitle">Your academic information</p>
             </div>
             <div class="profile" id="studentProfile">👤 Student</div>
         </header>
 
-        <section class="content-box profile-box">
-            <h2>My Profile</h2>
-            <dl id="profileDetails" class="profile-details">
-                <div><dt>Name</dt><dd>Loading...</dd></div>
-            </dl>
-        </section>
+        <div class="dashboard-page portal-dashboard student-dashboard">
+            <section class="dashboard-hero" aria-labelledby="studentWelcome">
+                <div class="dashboard-hero-copy">
+                    <p class="dashboard-eyebrow">STUDENT PORTAL</p>
+                    <h2 id="studentWelcome">Welcome back, <span id="studentGreetingName">Student</span></h2>
+                    <p>Your academics, campus updates, and achievements in one place.</p>
+                </div>
+                <div class="dashboard-date-card">
+                    <span>Today</span>
+                    <strong id="studentDashboardDate">Loading date...</strong>
+                    <small id="studentDashboardTime">Loading time...</small>
+                </div>
+            </section>
 
-        <div class="student-grid">
-            <section class="content-box" id="achievements">
-                <h2>My Achievements</h2>
-                <p class="achievement-help">Your achievements are visible to you, admins, and faculty.</p>
-                <form id="achievementForm" class="achievement-form">
-                    <div class="achievement-field">
-                        <label for="achievementTitle">Title</label>
-                        <input type="text" id="achievementTitle" name="title" maxlength="200" required>
+            <section class="cards dashboard-kpis portal-kpis student-kpis" aria-label="Academic overview">
+                <article class="card dashboard-kpi-card dashboard-kpi-students">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">📅</span>
+                    <div class="dashboard-kpi-copy">
+                        <p>Attendance Rate</p>
+                        <strong id="studentAttendanceRate" aria-live="polite">—</strong>
+                        <small>Across recorded subjects</small>
                     </div>
-                    <div class="achievement-field">
-                        <label for="achievementCategory">Category</label>
-                        <input type="text" id="achievementCategory" name="category" maxlength="100" placeholder="Academic, sports, arts..." required>
+                </article>
+                <article class="card dashboard-kpi-card dashboard-kpi-faculty">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">📊</span>
+                    <div class="dashboard-kpi-copy">
+                        <p>Results Recorded</p>
+                        <strong id="studentResultsCount" aria-live="polite">—</strong>
+                        <small>Subjects with marks</small>
                     </div>
-                    <div class="achievement-field">
-                        <label for="achievementDate">Achievement date</label>
-                        <input type="date" id="achievementDate" name="achievement_date" required>
-                    </div>
-                    <div class="achievement-field">
-                        <label for="achievementDescription">Description</label>
-                        <textarea id="achievementDescription" name="description" rows="3" maxlength="10000" required></textarea>
-                    </div>
-                    <div class="achievement-field">
-                        <label for="certificateLink">Certificate link (optional)</label>
-                        <input type="url" id="certificateLink" name="certificate_link" placeholder="https://...">
-                    </div>
-                    <div class="achievement-field">
-                        <label for="certificateFile">Certificate PDF (optional, max 10 MB)</label>
-                        <input type="file" id="certificateFile" name="certificate" accept=".pdf,application/pdf">
-                    </div>
-                    <button class="achievement-submit" id="achievementSubmit" type="submit">Add achievement</button>
-                    <p class="achievement-status" id="achievementStatus" role="status" aria-live="polite"></p>
-                </form>
-                <div id="achievementsList" class="student-list">Loading achievements...</div>
+                </article>
+                <a class="card dashboard-kpi-card dashboard-kpi-subjects" href="#assignments">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">📌</span>
+                    <span class="dashboard-kpi-copy">
+                        <span class="dashboard-kpi-label">Assignments</span>
+                        <strong id="studentAssignmentsCount" aria-live="polite">—</strong>
+                        <small>Open your assignment list</small>
+                    </span>
+                    <span class="dashboard-kpi-arrow" aria-hidden="true">↗</span>
+                </a>
+                <a class="card dashboard-kpi-card dashboard-kpi-pending" href="#achievements">
+                    <span class="dashboard-kpi-icon" aria-hidden="true">🏆</span>
+                    <span class="dashboard-kpi-copy">
+                        <span class="dashboard-kpi-label">My Achievements</span>
+                        <strong id="studentAchievementsCount" aria-live="polite">—</strong>
+                        <small>View or add an achievement</small>
+                    </span>
+                    <span class="dashboard-kpi-arrow" aria-hidden="true">↗</span>
+                </a>
             </section>
-            <section class="content-box" id="notices">
-                <h2>Notices</h2>
-                <div id="noticesList" class="student-list">Loading notices...</div>
+
+            <section class="dashboard-chart-grid portal-student-charts" aria-label="Academic progress">
+                <article class="dashboard-panel dashboard-chart-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Attendance Overview</h2>
+                            <p>Your recorded attended and missed classes</p>
+                        </div>
+                        <span class="dashboard-panel-icon" aria-hidden="true">◉</span>
+                    </div>
+                    <div class="dashboard-chart-wrap dashboard-doughnut-wrap">
+                        <canvas id="studentAttendanceChart" role="img"
+                            aria-label="Student attendance totals"></canvas>
+                        <p class="dashboard-chart-state" id="studentAttendanceChartState" hidden></p>
+                    </div>
+                    <p class="dashboard-chart-caption" id="studentAttendanceSummary">Loading attendance...</p>
+                </article>
+
+                <article class="dashboard-panel dashboard-chart-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Results Overview</h2>
+                            <p>Recorded marks by subject · not converted to percentages</p>
+                        </div>
+                        <span class="dashboard-panel-icon" aria-hidden="true">▥</span>
+                    </div>
+                    <div class="dashboard-chart-wrap dashboard-performance-chart-wrap">
+                        <canvas id="studentResultsChart" role="img"
+                            aria-label="Student internal and external marks by subject"></canvas>
+                        <p class="dashboard-chart-state" id="studentResultsChartState" hidden></p>
+                    </div>
+                </article>
+
+                <article class="dashboard-panel dashboard-activity-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>Latest Updates</h2>
+                            <p>Recent notices, assignments, and achievements</p>
+                        </div>
+                    </div>
+                    <div id="studentRecentUpdates" class="dashboard-activity-list" aria-live="polite">
+                        <p class="dashboard-inline-state">Loading your updates...</p>
+                    </div>
+                </article>
             </section>
-            <section class="content-box" id="assignments">
-                <h2>Assignments</h2>
-                <div id="assignmentsList" class="student-list">Loading assignments...</div>
-            </section>
-            <section class="content-box" id="attendance">
-                <h2>Attendance</h2>
-                <div class="table-wrap">
-                    <table>
-                        <thead><tr><th>Subject</th><th>Attended</th><th>Total</th><th>Rate</th></tr></thead>
-                        <tbody id="attendanceTable"><tr><td colspan="4">Loading attendance...</td></tr></tbody>
-                    </table>
+
+            <section class="dashboard-panel student-profile-panel" id="profile">
+                <div class="dashboard-panel-heading">
+                    <div>
+                        <h2>My Profile</h2>
+                        <p>Your registered student information</p>
+                    </div>
                 </div>
+                <dl id="profileDetails" class="profile-details">
+                    <div><dt>Name</dt><dd>Loading...</dd></div>
+                </dl>
             </section>
-            <section class="content-box" id="results">
-                <h2>Results</h2>
-                <div class="table-wrap">
-                    <table>
-                        <thead><tr><th>Subject</th><th>Internal</th><th>External</th></tr></thead>
-                        <tbody id="resultsTable"><tr><td colspan="3">Loading results...</td></tr></tbody>
-                    </table>
-                </div>
+
+            <section class="student-grid portal-student-details" aria-label="Academic details">
+                <section class="content-box student-detail-panel" id="achievements">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <h2>My Achievements</h2>
+                            <p>Share academic, sports, arts, and other accomplishments</p>
+                        </div>
+                    </div>
+                    <form id="achievementForm" class="achievement-form">
+                        <div class="achievement-field">
+                            <label for="achievementTitle">Title</label>
+                            <input type="text" id="achievementTitle" name="title" maxlength="200" required>
+                        </div>
+                        <div class="achievement-field">
+                            <label for="achievementCategory">Category</label>
+                            <input type="text" id="achievementCategory" name="category" maxlength="100" placeholder="Academic, sports, arts..." required>
+                        </div>
+                        <div class="achievement-field">
+                            <label for="achievementDate">Achievement date</label>
+                            <input type="date" id="achievementDate" name="achievement_date" required>
+                        </div>
+                        <div class="achievement-field">
+                            <label for="achievementDescription">Description</label>
+                            <textarea id="achievementDescription" name="description" rows="3" maxlength="10000" required></textarea>
+                        </div>
+                        <div class="achievement-field">
+                            <label for="certificateLink">Certificate link (optional)</label>
+                            <input type="url" id="certificateLink" name="certificate_link" placeholder="https://...">
+                        </div>
+                        <div class="achievement-field">
+                            <label for="certificateFile">Certificate PDF (optional, max 10 MB)</label>
+                            <input type="file" id="certificateFile" name="certificate" accept=".pdf,application/pdf">
+                        </div>
+                        <button class="achievement-submit" id="achievementSubmit" type="submit">Add achievement</button>
+                        <p class="achievement-status" id="achievementStatus" role="status" aria-live="polite"></p>
+                    </form>
+                    <div id="achievementsList" class="student-list">Loading achievements...</div>
+                </section>
+
+                <section class="content-box student-detail-panel" id="notices">
+                    <div class="dashboard-panel-heading">
+                        <div><h2>Notices</h2><p>Latest college announcements</p></div>
+                    </div>
+                    <div id="noticesList" class="student-list">Loading notices...</div>
+                </section>
+
+                <section class="content-box student-detail-panel" id="assignments">
+                    <div class="dashboard-panel-heading">
+                        <div><h2>Assignments</h2><p>Work assigned to your semester and department</p></div>
+                    </div>
+                    <div id="assignmentsList" class="student-list">Loading assignments...</div>
+                </section>
+
+                <section class="content-box student-detail-panel" id="attendance">
+                    <div class="dashboard-panel-heading">
+                        <div><h2>Attendance Details</h2><p>Subject-wise recorded totals</p></div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Subject</th><th>Attended</th><th>Total</th><th>Rate</th></tr></thead>
+                            <tbody id="attendanceTable"><tr><td colspan="4">Loading attendance...</td></tr></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="content-box student-detail-panel student-results-panel" id="results">
+                    <div class="dashboard-panel-heading">
+                        <div><h2>Results</h2><p>Subject-wise recorded marks</p></div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Subject</th><th>Internal</th><th>External</th></tr></thead>
+                            <tbody id="resultsTable"><tr><td colspan="3">Loading results...</td></tr></tbody>
+                        </table>
+                    </div>
+                </section>
             </section>
         </div>
     </main>
+
+    <div id="studentDashboardToast" class="dashboard-toast" role="status" aria-live="polite"></div>
     <script src="achievement-client.js"></script>
+    <script src="node_modules/chart.js/dist/chart.umd.js"></script>
     <script src="student-dashboard.js"></script>
+    <script src="erp-ui.js"></script>
 </body>
 </html>
