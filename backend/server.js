@@ -1,5 +1,9 @@
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
+
 const express = require("express");
 const cors = require("cors");
+const createCorsOptions = require("./config/cors");
 const db = require("./config/db");
 const studentRoutes = require("./routes/studentRoutes");
 const facultyRoutes = require("./routes/facultyRoutes");
@@ -17,12 +21,19 @@ const studentPortalRoutes = require("./routes/studentPortalRoutes");
 const achievementRoutes = require("./routes/achievementRoutes");
 const auth = require("./middleware/auth");
 const requireRole = require("./middleware/requireRole");
-const { hashPassword } = require("./utils/passwords");
+const {
+    generateTemporaryPassword,
+    hashPassword
+} = require("./utils/passwords");
 const app = express();
 const promiseDb = db.promise();
 
+if (!process.env.JWT_SECRET) {
+    throw new Error("Missing required configuration: JWT_SECRET");
+}
+
 // Middleware
-app.use(cors());
+app.use(cors(createCorsOptions()));
 app.use(express.json());
 //student Routes
 app.use("/students", studentRoutes);
@@ -356,7 +367,7 @@ app.put("/students/:id", (req, res) => {
 
 });
 // ADD STUDENT
-app.post("/students", (req, res) => {
+app.post("/students", async (req, res) => {
 
     const {
         name,
@@ -367,8 +378,14 @@ app.post("/students", (req, res) => {
         semester
     } = req.body;
 
-    // Default password
-    const password = "123456";
+    const temporaryPassword = generateTemporaryPassword();
+    let passwordHash;
+    try {
+        passwordHash = await hashPassword(temporaryPassword);
+    } catch (error) {
+        console.error("Student password hashing error:", error);
+        return res.status(500).json({ message: "Unable to create student account" });
+    }
 
     // Pehle users table me user create karo
     const userSql = `
@@ -378,7 +395,7 @@ app.post("/students", (req, res) => {
 
     db.query(
         userSql,
-        [enrollment_no, password],
+        [enrollment_no, passwordHash],
         (err, userResult) => {
 
             if (err) {
@@ -415,7 +432,9 @@ app.post("/students", (req, res) => {
                     }
 
                     res.json({
-                        message: "Student added successfully!"
+                        message: "Student added successfully!",
+                        username: enrollment_no,
+                        temporaryPassword
                     });
 
                 }
@@ -452,7 +471,11 @@ app.post("/students", (req, res) => {
 
 });*/
 
-// Start Server
-app.listen(5000, () => {
-    console.log("Server running on port 5000");
+const port = Number(process.env.PORT);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("PORT must be a valid TCP port number");
+}
+
+app.listen(port, () => {
+    console.log(`Server running on port ${port}`);
 });

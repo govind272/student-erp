@@ -10,7 +10,7 @@ async function loadSubjects() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/subjects"
+            "/subjects"
         );
 
         const subjects = await response.json();
@@ -106,7 +106,7 @@ async function addSubject() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/subjects",
+            "/subjects",
             {
                 method: "POST",
 
@@ -160,7 +160,7 @@ async function deleteSubject(id) {
     try {
 
         const response = await apiFetch(
-            `http://localhost:5000/subjects/${id}`,
+            `/subjects/${id}`,
             {
                 method: "DELETE"
             }
@@ -201,7 +201,7 @@ async function editSubject(id) {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/subjects"
+            "/subjects"
         );
 
         const subjects = await response.json();
@@ -269,7 +269,7 @@ async function editSubject(id) {
 
 
         const updateResponse = await apiFetch(
-            `http://localhost:5000/subjects/${id}`,
+            `/subjects/${id}`,
             {
                 method: "PUT",
 

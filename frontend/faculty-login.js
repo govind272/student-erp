@@ -1,4 +1,4 @@
-const API = 'http://localhost:5000';
+const API = window.ERP_CONFIG.apiBaseUrl;
 
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();

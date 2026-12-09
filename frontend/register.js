@@ -26,7 +26,7 @@ registerForm.addEventListener("submit", async function (e) {
 
     try {
 
-        const response = await fetch("http://localhost:5000/register", {
+        const response = await fetch(`${window.ERP_CONFIG.apiBaseUrl}/register`, {
             method: "POST",
 
             headers: {

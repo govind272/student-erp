@@ -4,7 +4,9 @@ const path = require('path');
 const multer = require('multer');
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
-const uploadDirectory = path.join(__dirname, '..', 'uploads', 'achievements');
+const uploadDirectory = process.env.UPLOADS_DIR
+    ? path.resolve(process.env.UPLOADS_DIR)
+    : path.join(__dirname, '..', 'uploads', 'achievements');
 
 const storage = multer.diskStorage({
     destination(req, file, callback) {

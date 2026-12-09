@@ -1,4 +1,4 @@
-const ACHIEVEMENTS_API = 'http://localhost:5000/achievements';
+const ACHIEVEMENTS_API = `${window.ERP_CONFIG.apiBaseUrl}/achievements`;
 const tableBody = document.getElementById('achievementTable');
 const statusMessage = document.getElementById('achievementStatus');
 const adminToken = localStorage.getItem('adminToken');

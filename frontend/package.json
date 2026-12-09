@@ -3,6 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "description": "Static frontend dependencies for Student ERP",
+  "scripts": {
+    "build": "node build.js"
+  },
   "dependencies": {
     "chart.js": "^4.5.1"
   }

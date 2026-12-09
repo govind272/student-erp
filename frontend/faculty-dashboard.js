@@ -1,6 +1,6 @@
 'use strict';
 
-const FACULTY_API = 'http://localhost:5000';
+const FACULTY_API = window.ERP_CONFIG.apiBaseUrl;
 const facultyCharts = {};
 let facultyToastTimer;
 

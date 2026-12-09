@@ -1,4 +1,4 @@
-const API = 'http://localhost:5000/faculty-academics';
+const API = `${window.ERP_CONFIG.apiBaseUrl}/faculty-academics`;
 
 const elements = {
     facultyName: document.getElementById('facultyName'),

@@ -12,7 +12,7 @@ async function loadFaculty() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/faculty"
+            "/faculty"
         );
 
         const facultyMembers = await response.json();
@@ -45,7 +45,7 @@ async function loadSubjects() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/subjects"
+            "/subjects"
         );
 
         const subjects = await response.json();
@@ -78,7 +78,7 @@ async function loadAssignments() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/faculty-subjects"
+            "/faculty-subjects"
         );
 
         const assignments = await response.json();
@@ -161,7 +161,7 @@ async function assignSubject() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/faculty-subjects",
+            "/faculty-subjects",
             {
 
                 method: "POST",
@@ -226,7 +226,7 @@ async function removeAssignment(facultyId, subjectId) {
     try {
 
         const response = await apiFetch(
-            `http://localhost:5000/faculty-subjects/${facultyId}/${subjectId}`,
+            `/faculty-subjects/${facultyId}/${subjectId}`,
             {
                 method: "DELETE"
             }

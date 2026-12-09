@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const API = 'http://localhost:5000';
+    const API = window.ERP_CONFIG.apiBaseUrl;
     const body = document.body;
     const pathname = window.location.pathname.split('/').pop() || 'dashboard.html';
     const adminToken = localStorage.getItem('adminToken');

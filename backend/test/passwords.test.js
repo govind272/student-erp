@@ -1,6 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { hashPassword, verifyPassword } = require('../utils/passwords');
+const {
+    generateTemporaryPassword,
+    hashPassword,
+    verifyPassword
+} = require('../utils/passwords');
 
 test('hashed password verifies without requesting migration', async () => {
     const stored = await hashPassword('correct horse battery staple');
@@ -24,5 +28,17 @@ test('legacy plaintext verifies and is marked for migration only after a match',
     assert.deepEqual(
         await verifyPassword('incorrect', 'legacy-password'),
         { valid: false, needsUpgrade: false }
+    );
+});
+
+test('temporary account passwords are random and can be securely hashed', async () => {
+    const first = generateTemporaryPassword();
+    const second = generateTemporaryPassword();
+
+    assert.match(first, /^[a-f0-9]{48}$/);
+    assert.notEqual(first, second);
+    assert.deepEqual(
+        await verifyPassword(first, await hashPassword(first)),
+        { valid: true, needsUpgrade: false }
     );
 });

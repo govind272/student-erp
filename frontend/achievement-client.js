@@ -12,7 +12,7 @@ async function downloadAchievementCertificate(achievementId) {
     }
 
     const response = await fetch(
-        `http://localhost:5000/achievements/${encodeURIComponent(achievementId)}/certificate`,
+        `${window.ERP_CONFIG.apiBaseUrl}/achievements/${encodeURIComponent(achievementId)}/certificate`,
         { headers: { Authorization: `Bearer ${token}` } }
     );
     if (!response.ok) {

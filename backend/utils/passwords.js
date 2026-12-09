@@ -12,6 +12,10 @@ async function hashPassword(password) {
     return `scrypt$${salt.toString('hex')}$${derivedKey.toString('hex')}`;
 }
 
+function generateTemporaryPassword() {
+    return crypto.randomBytes(24).toString('hex');
+}
+
 async function verifyPassword(password, storedPassword) {
     if (typeof password !== 'string' || typeof storedPassword !== 'string') {
         return { valid: false, needsUpgrade: false };
@@ -45,4 +49,4 @@ async function verifyPassword(password, storedPassword) {
     };
 }
 
-module.exports = { hashPassword, verifyPassword };
+module.exports = { hashPassword, verifyPassword, generateTemporaryPassword };

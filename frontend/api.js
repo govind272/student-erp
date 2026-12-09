@@ -1,4 +1,4 @@
-const ERP_API = 'http://localhost:5000';
+const ERP_API = window.ERP_CONFIG.apiBaseUrl;
 
 function apiFetch(path, options = {}) {
     const token = localStorage.getItem('adminToken');

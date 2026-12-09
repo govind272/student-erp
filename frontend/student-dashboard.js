@@ -1,4 +1,4 @@
-const STUDENT_API = 'http://localhost:5000/student-portal';
+const STUDENT_API = `${window.ERP_CONFIG.apiBaseUrl}/student-portal`;
 const studentCharts = {};
 const studentActivityData = {
     notices: [],

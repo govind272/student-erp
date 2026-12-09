@@ -162,7 +162,12 @@ async function addStudent() {
         if (!response.ok) {
             throw new Error(data.message || 'Student creation failed');
         }
-        alert(data.message || 'Student added successfully');
+        const accountDetails = data.temporaryPassword
+            ? `\nUsername: ${data.username || studentData.enrollment_no}` +
+                `\nTemporary password: ${data.temporaryPassword}` +
+                '\nSave these credentials now; the password will not be shown again.'
+            : '';
+        alert(`${data.message || 'Student added successfully'}${accountDetails}`);
         await loadStudents();
     } catch (error) {
         console.error('Student create error:', error);

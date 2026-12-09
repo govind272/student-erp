@@ -1,11 +1,27 @@
 # Student ERP
 
-## Frontend setup
+## Local setup
 
-The frontend remains static HTML, CSS, and JavaScript. From the repository root, install its local charting dependency before opening the admin dashboard:
+Copy `backend/.env.example` to `backend/.env`, then set the local MySQL credentials and a unique random `JWT_SECRET`. Keep `.env` local; Git ignores it. `DB_PORT` defaults to `3306`.
 
-```powershell
+Install the frontend dependencies and build its deployable static directory:
+
+```sh
 npm ci --prefix frontend
+npm run build --prefix frontend
 ```
 
-Serve the `frontend` folder with the existing static server or VS Code Live Server. The frontend expects the Express API at `http://localhost:5000`.
+The output is `frontend/dist`. Serve that directory locally to test the production asset layout. The build copies Chart.js into the published site and can inject `ERP_API_BASE_URL` from the build environment. Without that variable, local builds use the browser-host/port-5000 default in `frontend/api-config.js`.
+
+## Render, Railway, and Netlify deployment
+
+1. Provision a MySQL database. Import the existing `student_erp` schema and only the data you are authorized to deploy. Create a dedicated application user rather than using `root`.
+2. Deploy the backend on Render with root directory `backend`, build command `npm ci`, and start command `npm start`.
+3. Configure the Render service variables: `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and a fresh `JWT_SECRET`. Set `FRONTEND_ORIGINS` to the exact Netlify site origin, such as `https://your-site.netlify.app` (no path or trailing slash). Render provides `PORT`.
+4. Configure Netlify with the repository's `netlify.toml`. Set its build environment variable `ERP_API_BASE_URL` to the Render HTTPS service URL. The build fails on Netlify if this value is missing.
+5. If achievement certificate uploads will be used, mount a Render persistent disk at `/var/data` and set `UPLOADS_DIR=/var/data/uploads/achievements`. Without persistent storage, local uploads may be lost on redeploy or instance replacement.
+6. Smoke-test login, dashboards, account creation, and achievement uploads before using real student data.
+
+Never commit or upload `.env` files. If a database credential was previously pushed to a shared repository, rotate it and update the host environment variables.
+
+When an administrator creates a student or faculty account, the backend generates a random temporary password and returns it once with the username. The admin screen displays these credentials after creation; share them securely with the account holder.

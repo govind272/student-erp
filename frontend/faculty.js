@@ -5,7 +5,7 @@ async function loadFaculty() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/faculty"
+            "/faculty"
         );
 
         const facultyMembers = await response.json();
@@ -71,7 +71,7 @@ async function loadFaculty() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/faculty"
+            "/faculty"
         );
 
         const facultyMembers = await response.json();
@@ -161,7 +161,7 @@ async function addFaculty() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/faculty",
+            "/faculty",
             {
                 method: "POST",
 
@@ -177,7 +177,12 @@ async function addFaculty() {
 
         if (response.ok) {
 
-            alert(data.message);
+            const accountDetails = data.temporaryPassword
+                ? `\nUsername: ${data.username || email}` +
+                    `\nTemporary password: ${data.temporaryPassword}` +
+                    '\nSave these credentials now; the password will not be shown again.'
+                : '';
+            alert(`${data.message}${accountDetails}`);
 
             loadFaculty();
 
@@ -214,7 +219,7 @@ async function deleteFaculty(id) {
     try {
 
         const response = await apiFetch(
-            `http://localhost:5000/faculty/${id}`,
+            `/faculty/${id}`,
             {
                 method: "DELETE"
             }
@@ -252,7 +257,7 @@ async function editFaculty(id) {
 
         // Current faculty data find karo
         const response = await apiFetch(
-            "http://localhost:5000/faculty"
+            "/faculty"
         );
 
         const facultyMembers = await response.json();
@@ -319,7 +324,7 @@ async function editFaculty(id) {
 
 
         const updateResponse = await apiFetch(
-            `http://localhost:5000/faculty/${id}`,
+            `/faculty/${id}`,
             {
                 method: "PUT",
 

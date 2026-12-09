@@ -14,7 +14,7 @@ async function loadSubjects() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/subjects"
+            "/subjects"
         );
 
         if (!response.ok) {
@@ -49,7 +49,7 @@ async function loadTimetable() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/timetable"
+            "/timetable"
         );
 
         const timetable = await response.json();
@@ -159,7 +159,7 @@ async function addTimetable() {
     try {
 
         const response = await apiFetch(
-            "http://localhost:5000/timetable",
+            "/timetable",
             {
                 method: "POST",
 
@@ -232,7 +232,7 @@ async function deleteTimetable(id) {
     try {
 
         const response = await apiFetch(
-            `http://localhost:5000/timetable/${id}`,
+            `/timetable/${id}`,
             {
                 method: "DELETE"
             }
