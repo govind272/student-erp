@@ -217,30 +217,106 @@ router.put("/:id", (req, res) => {
 
 // DELETE STUDENT
 router.delete("/:id", async (req, res) => {
+    const studentId = Number(req.params.id);
+    if (!Number.isSafeInteger(studentId) || studentId < 1) {
+        return res.status(400).json({ message: "A valid student ID is required" });
+    }
+
+    let connection;
+    let files = [];
     try {
-        const [files] = await promiseDb.query(
-            'SELECT certificate_file FROM student_achievements WHERE student_id = ?',
-            [req.params.id]
+        connection = await promiseDb.getConnection();
+        await connection.beginTransaction();
+
+        const [students] = await connection.query(
+            'SELECT user_id FROM students WHERE student_id = ? FOR UPDATE',
+            [studentId]
         );
-        const [result] = await promiseDb.query(
-            'DELETE FROM students WHERE student_id = ?',
-            [req.params.id]
-        );
-        if (!result.affectedRows) {
+        if (!students.length) {
+            await connection.rollback();
             return res.status(404).json({ message: 'Student not found' });
         }
 
-        await Promise.all(files
+        const userId = students[0].user_id;
+        let hasStudentAccount = false;
+        if (userId) {
+            const [accounts] = await connection.query(
+                'SELECT role FROM users WHERE user_id = ? FOR UPDATE',
+                [userId]
+            );
+            if (accounts.length && accounts[0].role !== 'student') {
+                await connection.rollback();
+                return res.status(409).json({
+                    message: 'Student account role does not match; nothing was deleted'
+                });
+            }
+            hasStudentAccount = accounts.length > 0;
+        }
+
+        [files] = await connection.query(
+            'SELECT certificate_file FROM student_achievements WHERE student_id = ?',
+            [studentId]
+        );
+
+        for (const table of ['student_achievements', 'attendance', 'marks', 'fees']) {
+            await connection.query(
+                `DELETE FROM ${table} WHERE student_id = ?`,
+                [studentId]
+            );
+        }
+
+        if (userId) {
+            await connection.query(
+                'DELETE FROM notices WHERE user_id = ?',
+                [userId]
+            );
+        }
+
+        const [studentResult] = await connection.query(
+            'DELETE FROM students WHERE student_id = ?',
+            [studentId]
+        );
+        if (!studentResult.affectedRows) {
+            throw new Error('Student profile disappeared during deletion');
+        }
+
+        if (userId && hasStudentAccount) {
+            const [accountResult] = await connection.query(
+                "DELETE FROM users WHERE user_id = ? AND role = 'student'",
+                [userId]
+            );
+            if (!accountResult.affectedRows) {
+                throw new Error('Student account disappeared during deletion');
+            }
+        }
+
+        await connection.commit();
+    } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Student delete rollback error:', rollbackError);
+            }
+        }
+        console.error('Student delete error:', error);
+        return res.status(500).json({ message: 'Unable to delete student and linked information' });
+    } finally {
+        if (connection) connection.release();
+    }
+
+    const fileCleanupResults = await Promise.all(files
             .filter((record) => /^[a-f0-9]{32}\.pdf$/i.test(record.certificate_file || ''))
             .map((record) => removeAchievementPdf({
                 path: path.join(uploadDirectory, record.certificate_file)
             })));
-
-        res.json({ message: "Student deleted successfully!" });
-    } catch (error) {
-        console.error('Student delete error:', error);
-        res.status(500).json({ message: 'Unable to delete student' });
+    if (fileCleanupResults.includes(false)) {
+        return res.status(500).json({
+            message: 'Student and account were deleted, but some certificate files could not be removed'
+        });
     }
+
+    res.json({ message: "Student account and all linked information deleted successfully" });
 });
 
 

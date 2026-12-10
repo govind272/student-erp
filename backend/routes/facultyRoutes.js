@@ -7,6 +7,7 @@ const {
     generateTemporaryPassword,
     hashPassword
 } = require("../utils/passwords");
+const promiseDb = db.promise();
 
 router.use(auth, requireRole("admin"));
 
@@ -180,28 +181,89 @@ router.put("/:id", (req, res) => {
 // DELETE FACULTY
 // ==============================
 
-router.delete("/:id", (req, res) => {
+router.delete("/:id", async (req, res) => {
+    const facultyId = Number(req.params.id);
+    if (!Number.isSafeInteger(facultyId) || facultyId < 1) {
+        return res.status(400).json({ message: "A valid faculty ID is required" });
+    }
 
-    const id = req.params.id;
+    let connection;
+    try {
+        connection = await promiseDb.getConnection();
+        await connection.beginTransaction();
 
-    const sql = `
-        DELETE FROM faculty
-        WHERE faculty_id = ?
-    `;
-
-    db.query(sql, [id], (err) => {
-
-        if (err) {
-            console.log(err);
-            return res.status(500).json(err);
+        const [faculty] = await connection.query(
+            'SELECT user_id FROM faculty WHERE faculty_id = ? FOR UPDATE',
+            [facultyId]
+        );
+        if (!faculty.length) {
+            await connection.rollback();
+            return res.status(404).json({ message: "Faculty not found" });
         }
 
-        res.json({
-            message: "Faculty deleted successfully!"
-        });
+        const userId = faculty[0].user_id;
+        let hasFacultyAccount = false;
+        if (userId) {
+            const [accounts] = await connection.query(
+                'SELECT role FROM users WHERE user_id = ? FOR UPDATE',
+                [userId]
+            );
+            if (accounts.length && accounts[0].role !== 'faculty') {
+                await connection.rollback();
+                return res.status(409).json({
+                    message: 'Faculty account role does not match; nothing was deleted'
+                });
+            }
+            hasFacultyAccount = accounts.length > 0;
+        }
 
-    });
+        for (const table of ['assignments', 'attendance', 'marks', 'faculty_subject']) {
+            await connection.query(
+                `DELETE FROM ${table} WHERE faculty_id = ?`,
+                [facultyId]
+            );
+        }
 
+        if (userId) {
+            await connection.query(
+                'DELETE FROM notices WHERE user_id = ?',
+                [userId]
+            );
+        }
+
+        const [facultyResult] = await connection.query(
+            'DELETE FROM faculty WHERE faculty_id = ?',
+            [facultyId]
+        );
+        if (!facultyResult.affectedRows) {
+            throw new Error('Faculty profile disappeared during deletion');
+        }
+
+        if (userId && hasFacultyAccount) {
+            const [accountResult] = await connection.query(
+                "DELETE FROM users WHERE user_id = ? AND role = 'faculty'",
+                [userId]
+            );
+            if (!accountResult.affectedRows) {
+                throw new Error('Faculty account disappeared during deletion');
+            }
+        }
+
+        await connection.commit();
+        res.json({ message: "Faculty account and all linked information deleted successfully" });
+    } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Faculty delete rollback error:', rollbackError);
+            }
+        }
+        console.error('Faculty delete error:', error);
+        res.status(500).json({ message: 'Unable to delete faculty and linked information' });
+    } finally {
+        if (connection) connection.release();
+    }
 });
 
 

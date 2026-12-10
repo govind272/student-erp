@@ -20,19 +20,23 @@ if (!Number.isInteger(databasePort) || databasePort < 1 || databasePort > 65535)
     throw new Error("DB_PORT must be a valid TCP port number");
 }
 
-const db = mysql.createConnection({
+const db = mysql.createPool({
     host: process.env.DB_HOST,
     port: databasePort,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME
+    database: process.env.DB_NAME,
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0
 });
 
-db.connect((err) => {
+db.getConnection((err, connection) => {
     if (err) {
         console.error("Database connection failed:", err);
     } else {
         console.log("MySQL Connected Successfully!");
+        connection.release();
     }
 });
 

@@ -76,7 +76,7 @@ async function loadStudents() {
 }
 
 async function deleteStudent(id) {
-    if (!confirm('Are you sure you want to delete this student?')) return;
+    if (!confirm('Permanently delete this student, their login account, and all linked attendance, marks, fees, achievements, and notices? This cannot be undone.')) return;
     try {
         const response = await apiFetch(`/students/${id}`, { method: 'DELETE' });
         const data = await response.json();

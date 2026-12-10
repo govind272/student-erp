@@ -210,7 +210,7 @@ async function addFaculty() {
 async function deleteFaculty(id) {
 
     const confirmDelete = confirm(
-        "Are you sure you want to delete this faculty member?"
+        "Permanently delete this faculty member, their login account, and their linked assignments, attendance, marks, faculty-subject links, and notices? This cannot be undone."
     );
 
     if (!confirmDelete) return;
@@ -226,22 +226,17 @@ async function deleteFaculty(id) {
         );
 
         const data = await response.json();
-
-        if (response.ok) {
-
-            alert(data.message);
-
-            loadFaculty();
-
-        } else {
-
-            alert("Faculty delete nahi hui!");
-
+        if (!response.ok) {
+            throw new Error(data.message || "Faculty deletion failed");
         }
+
+        alert(data.message || "Faculty deleted successfully");
+        await loadFaculty();
 
     } catch (error) {
 
-        console.error("Error:", error);
+        console.error("Faculty delete error:", error);
+        alert(error.message || "Unable to delete faculty");
 
     }
 

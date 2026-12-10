@@ -92,7 +92,7 @@ async function editSubject(id) {
 }
 
 async function deleteSubject(id) {
-    if (!confirm('Are you sure you want to delete this subject?')) return;
+    if (!confirm('Permanently delete this subject and all linked timetable entries, assignments, faculty links, student attendance, and marks? This cannot be undone.')) return;
     try {
         const response = await apiFetch(`/subjects/${id}`, { method: 'DELETE' });
         const data = await response.json();

@@ -67,13 +67,14 @@ async function isPdfFile(filePath) {
 }
 
 async function removeAchievementPdf(file) {
-    if (!file) return;
+    if (!file) return true;
     try {
         await fs.promises.unlink(file.path);
+        return true;
     } catch (error) {
-        if (error.code !== 'ENOENT') {
-            console.error('Achievement file cleanup error:', error);
-        }
+        if (error.code === 'ENOENT') return true;
+        console.error('Achievement file cleanup error:', error);
+        return false;
     }
 }
 

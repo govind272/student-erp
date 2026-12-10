@@ -21,6 +21,12 @@ const returnedSubjects = [
 const fakeDatabase = {
     query(sql, params, callback) {
         queryCalls.push({ sql, params });
+        if (/SELECT role FROM users/.test(sql)) {
+            const roles = { 1: 'admin', 7: 'student' };
+            const role = roles[params[0]];
+            callback(null, role ? [{ role }] : []);
+            return;
+        }
         callback(null, { insertId: 99, affectedRows: 1 });
     },
     promise() {
@@ -93,11 +99,12 @@ test('student subjects endpoint uses only authenticated identity and matches leg
         assert.deepEqual(await response.json(), returnedSubjects);
     });
 
-    assert.equal(queryCalls.length, 1);
-    assert.deepEqual(queryCalls[0].params, [42, 7]);
-    assert.match(queryCalls[0].sql, /WHEN 'CSE' THEN 'IT'/);
-    assert.match(queryCalls[0].sql, /WHEN 'ECE' THEN 'CE'/);
-    assert.match(queryCalls[0].sql, /CAST\(sub\.semester AS UNSIGNED\)/);
+    const subjectQueries = queryCalls.filter(({ sql }) => !/SELECT role FROM users/.test(sql));
+    assert.equal(subjectQueries.length, 1);
+    assert.deepEqual(subjectQueries[0].params, [42, 7]);
+    assert.match(subjectQueries[0].sql, /WHEN 'CSE' THEN 'IT'/);
+    assert.match(subjectQueries[0].sql, /WHEN 'ECE' THEN 'CE'/);
+    assert.match(subjectQueries[0].sql, /CAST\(sub\.semester AS UNSIGNED\)/);
 });
 
 test('admin subject and student endpoints reject invalid branch and semester values', async () => {
@@ -154,5 +161,8 @@ test('admin subject and student endpoints reject invalid branch and semester val
         assert.equal(invalidStudentAcademicData.status, 400);
     });
 
-    assert.equal(queryCalls.length, 0);
+    assert.equal(
+        queryCalls.filter(({ sql }) => !/SELECT role FROM users/.test(sql)).length,
+        0
+    );
 });

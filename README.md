@@ -13,6 +13,14 @@ npm run build --prefix frontend
 
 The output is `frontend/dist`. Serve that directory locally to test the production asset layout. The build copies Chart.js into the published site and can inject `ERP_API_BASE_URL` from the build environment. Without that variable, local builds use the browser-host/port-5000 default in `frontend/api-config.js`.
 
+## Permanent account deletion
+
+Admin deletion permanently removes the user's login account and profile. Student deletion also removes that student's attendance, marks, fees, achievements, certificate files, and notices linked to the account. Faculty deletion removes that faculty member's assignments, attendance, marks, faculty-subject links, and linked notices. Shared subjects and timetable entries are retained.
+
+The database deletions run in a transaction. If a database delete fails, the transaction is rolled back; student certificate files are removed after the database transaction commits.
+
+Deleting a subject permanently removes its timetable entries, assignments, faculty-subject links, student attendance, and marks in one transaction. Student records for other subjects are retained.
+
 ## Render, Railway, and Netlify deployment
 
 1. Provision a MySQL database. Import the existing `student_erp` schema and only the data you are authorized to deploy. Create a dedicated application user rather than using `root`.
