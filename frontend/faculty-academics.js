@@ -89,25 +89,37 @@ async function loadAttendanceRoster() {
             addCell(row, student.attended_classes);
 
             const attendanceCell = document.createElement('td');
-            const statusSelect = document.createElement('select');
-            statusSelect.className = 'record-input attendance-status-select';
-            statusSelect.dataset.attendanceStatus = '';
-            statusSelect.dataset.studentId = String(student.student_id);
-            statusSelect.setAttribute('aria-label', `Attendance for ${student.name}`);
+            const attendanceGroup = document.createElement('div');
+            attendanceGroup.className = 'attendance-choice-group';
+            attendanceGroup.setAttribute('role', 'group');
+            attendanceGroup.setAttribute('aria-label', `Attendance for ${student.name}`);
+
+            const statusInput = document.createElement('input');
+            statusInput.type = 'hidden';
+            statusInput.dataset.attendanceStatus = '';
+            statusInput.dataset.studentId = String(student.student_id);
+            statusInput.dataset.initialStatus = student.attendance_status || '';
+            statusInput.value = statusInput.dataset.initialStatus;
 
             [
-                ['', 'Select status'],
                 ['present', 'Present'],
                 ['absent', 'Absent']
-            ].forEach(([value, label]) => {
-                const option = document.createElement('option');
-                option.value = value;
-                option.textContent = label;
-                statusSelect.appendChild(option);
+            ].forEach(([status, label]) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'attendance-choice-button';
+                button.dataset.attendanceChoice = status;
+                button.textContent = label;
+                button.setAttribute('aria-pressed', String(statusInput.value === status));
+                if (statusInput.value === status) {
+                    button.classList.add('is-selected');
+                }
+                button.addEventListener('click', () => {
+                    setStudentAttendanceStatus(row, status);
+                });
+                attendanceGroup.appendChild(button);
             });
-            statusSelect.value = student.attendance_status || '';
-            statusSelect.dataset.initialStatus = statusSelect.value;
-            attendanceCell.appendChild(statusSelect);
+            attendanceCell.append(statusInput, attendanceGroup);
             row.appendChild(attendanceCell);
             elements.attendanceTable.appendChild(row);
         });
@@ -136,8 +148,8 @@ async function saveAttendance() {
         return;
     }
 
-    const statusSelects = [...elements.attendanceTable.querySelectorAll('[data-attendance-status]')];
-    if (statusSelects.length === 0 || statusSelects.some((select) => !select.value)) {
+    const attendanceInputs = [...elements.attendanceTable.querySelectorAll('[data-attendance-status]')];
+    if (attendanceInputs.length === 0 || attendanceInputs.some((input) => !input.value)) {
         setStatus(elements.attendanceStatus, 'Mark every student as present or absent before saving.', 'error');
         return;
     }
@@ -145,13 +157,16 @@ async function saveAttendance() {
     elements.saveAttendanceBtn.disabled = true;
     elements.markAllPresentBtn.disabled = true;
     elements.markAllAbsentBtn.disabled = true;
-    statusSelects.forEach((select) => { select.disabled = true; });
+    const attendanceButtons = [
+        ...elements.attendanceTable.querySelectorAll('[data-attendance-choice]')
+    ];
+    attendanceButtons.forEach((button) => { button.disabled = true; });
     setStatus(elements.attendanceStatus, 'Saving attendance...', null);
 
     try {
-        const records = statusSelects.map((select) => ({
-            student_id: Number(select.dataset.studentId),
-            status: select.value
+        const records = attendanceInputs.map((input) => ({
+            student_id: Number(input.dataset.studentId),
+            status: input.value
         }));
         const result = await request('/attendance/session', {
             method: 'PUT',
@@ -163,9 +178,9 @@ async function saveAttendance() {
             })
         });
 
-        statusSelects.forEach((select, index) => {
-            const row = select.closest('tr');
-            const previousStatus = select.dataset.initialStatus || '';
+        attendanceInputs.forEach((input, index) => {
+            const row = input.closest('tr');
+            const previousStatus = input.dataset.initialStatus || '';
             const savedStatus = records[index].status;
             let totalClasses = Number(row.cells[2].textContent) || 0;
             let attendedClasses = Number(row.cells[3].textContent) || 0;
@@ -179,13 +194,13 @@ async function saveAttendance() {
 
             row.cells[2].textContent = String(totalClasses);
             row.cells[3].textContent = String(attendedClasses);
-            select.dataset.initialStatus = savedStatus;
+            input.dataset.initialStatus = savedStatus;
         });
         setStatus(elements.attendanceStatus, result.message, 'success');
     } catch (error) {
         setStatus(elements.attendanceStatus, error.message, 'error');
     } finally {
-        statusSelects.forEach((select) => { select.disabled = false; });
+        attendanceButtons.forEach((button) => { button.disabled = false; });
         const rosterIsCurrent = attendanceRosterLoadedFor === currentKey;
         elements.saveAttendanceBtn.disabled = !rosterIsCurrent;
         elements.markAllPresentBtn.disabled = !rosterIsCurrent;
@@ -199,7 +214,18 @@ function markAllAttendance(status) {
 
     elements.attendanceTable
         .querySelectorAll('[data-attendance-status]')
-        .forEach((select) => { select.value = status; });
+        .forEach((input) => setStudentAttendanceStatus(input.closest('tr'), status));
+}
+
+function setStudentAttendanceStatus(row, status) {
+    const input = row.querySelector('[data-attendance-status]');
+    input.value = status;
+
+    row.querySelectorAll('[data-attendance-choice]').forEach((button) => {
+        const selected = button.dataset.attendanceChoice === status;
+        button.classList.toggle('is-selected', selected);
+        button.setAttribute('aria-pressed', String(selected));
+    });
 }
 
 async function request(path, options) {

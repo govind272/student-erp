@@ -339,7 +339,10 @@ test('faculty attendance UI has date-specific roll-call and requires every stude
     assert.match(script, /addCell\(row, student\.total_classes\)/);
     assert.match(script, /addCell\(row, student\.attended_classes\)/);
     assert.match(script, /function markAllAttendance\(status\)/);
-    assert.match(script, /select\.dataset\.initialStatus = savedStatus/);
+    assert.match(script, /attendance-choice-button/);
+    assert.match(script, /setAttribute\('aria-pressed'/);
+    assert.match(script, /input\.dataset\.initialStatus = savedStatus/);
+    assert.doesNotMatch(script, /attendance-status-select/);
     assert.match(script, /'present', 'Present'/);
     assert.match(script, /'absent', 'Absent'/);
     assert.match(script, /Mark every student as present or absent before saving/);

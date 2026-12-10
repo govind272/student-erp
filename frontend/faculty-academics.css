@@ -86,6 +86,45 @@
     margin-bottom: 12px;
 }
 
+.attendance-choice-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.attendance-choice-button {
+    border: 1px solid #cfd4dc;
+    border-radius: 6px;
+    background: white;
+    color: #444;
+    font: inherit;
+    font-weight: 600;
+    padding: 8px 12px;
+    cursor: pointer;
+}
+
+.attendance-choice-button[data-attendance-choice="present"].is-selected {
+    border-color: #16803c;
+    background: #e8f7ed;
+    color: #126b32;
+}
+
+.attendance-choice-button[data-attendance-choice="absent"].is-selected {
+    border-color: #b42318;
+    background: #fff0ef;
+    color: #a11d14;
+}
+
+.attendance-choice-button:focus-visible {
+    outline: 2px solid rgba(30, 42, 120, 0.35);
+    outline-offset: 2px;
+}
+
+.attendance-choice-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
 .toolbar select:focus,
 .toolbar input[type="date"]:focus,
 .form-field input:focus,
