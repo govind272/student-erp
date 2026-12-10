@@ -3,6 +3,8 @@ const router = express.Router();
 const db = require("../config/db");
 const auth = require("../middleware/auth");
 const requireRole = require("../middleware/requireRole");
+const { removeDocumentPdf } = require("../middleware/documentUpload");
+const promiseDb = db.promise();
 
 router.use(auth, requireRole("admin"));
 
@@ -73,28 +75,42 @@ router.post("/", (req, res) => {
 // DELETE NOTICE
 // ===============================
 
-router.delete("/:id", (req, res) => {
+router.delete("/:id", async (req, res) => {
+    const noticeId = Number(req.params.id);
+    if (!Number.isSafeInteger(noticeId) || noticeId < 1) {
+        return res.status(400).json({ message: "A valid notice ID is required" });
+    }
 
-    const noticeId = req.params.id;
-
-    const sql = `
-        DELETE FROM notices
-        WHERE notice_id = ?
-    `;
-
-    db.query(sql, [noticeId], (err, result) => {
-
-        if (err) {
-            console.log(err);
-            return res.status(500).json(err);
+    try {
+        const [notices] = await promiseDb.query(
+            'SELECT attachment_file FROM notices WHERE notice_id = ?',
+            [noticeId]
+        );
+        if (!notices.length) {
+            return res.status(404).json({ message: "Notice not found" });
         }
 
-        res.json({
-            message: "Notice deleted successfully!"
-        });
+        const [result] = await promiseDb.query(
+            'DELETE FROM notices WHERE notice_id = ?',
+            [noticeId]
+        );
+        if (!result.affectedRows) {
+            return res.status(404).json({ message: "Notice not found" });
+        }
+        if (
+            notices[0].attachment_file &&
+            !(await removeDocumentPdf(notices[0].attachment_file))
+        ) {
+            return res.status(500).json({
+                message: "Notice was deleted, but its PDF could not be removed"
+            });
+        }
 
-    });
-
+        res.json({ message: "Notice deleted successfully!" });
+    } catch (error) {
+        console.error("Notice delete error:", error);
+        res.status(500).json({ message: "Unable to delete notice" });
+    }
 });
 
 

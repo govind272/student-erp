@@ -10,6 +10,7 @@ const {
     normalizeBranch,
     normalizeSemester
 } = require("../utils/academic");
+const { removeDocumentPdf } = require("../middleware/documentUpload");
 
 router.use(auth, requireRole("admin"));
 
@@ -182,6 +183,7 @@ router.delete("/:id", async (req, res) => {
     }
 
     let connection;
+    let documentFiles = [];
     try {
         connection = await promiseDb.getConnection();
         await connection.beginTransaction();
@@ -195,8 +197,22 @@ router.delete("/:id", async (req, res) => {
             return res.status(404).json({ message: "Subject not found" });
         }
 
+        const [assignments] = await connection.query(
+            'SELECT attachment_file FROM assignments WHERE subject_id = ?',
+            [subjectId]
+        );
+        const [notices] = await connection.query(
+            'SELECT attachment_file FROM notices WHERE subject_id = ?',
+            [subjectId]
+        );
+        documentFiles = [
+            ...assignments.map((record) => record.attachment_file),
+            ...notices.map((record) => record.attachment_file)
+        ].filter((filename) => typeof filename === 'string' && filename);
+
         for (const table of [
             'assignments',
+            'notices',
             'attendance',
             'attendance_sessions',
             'marks',
@@ -218,8 +234,14 @@ router.delete("/:id", async (req, res) => {
         }
 
         await connection.commit();
+        const cleanupResults = await Promise.all(documentFiles.map(removeDocumentPdf));
+        if (cleanupResults.includes(false)) {
+            return res.status(500).json({
+                message: "Subject was deleted, but some linked PDFs could not be removed"
+            });
+        }
         res.json({
-            message: "Subject and all linked timetable, assignment, faculty, attendance, and marks data deleted successfully"
+            message: "Subject and all linked timetable, assignment, notice, faculty, attendance, and marks data deleted successfully"
         });
     } catch (error) {
         if (connection) {

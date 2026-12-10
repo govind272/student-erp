@@ -12,6 +12,7 @@ const {
     uploadDirectory,
     removeAchievementPdf
 } = require("../middleware/achievementUpload");
+const { removeDocumentPdf } = require("../middleware/documentUpload");
 const {
     canonicalBranchSql,
     isValidBranch,
@@ -224,6 +225,7 @@ router.delete("/:id", async (req, res) => {
 
     let connection;
     let files = [];
+    let documentFiles = [];
     try {
         connection = await promiseDb.getConnection();
         await connection.beginTransaction();
@@ -257,6 +259,15 @@ router.delete("/:id", async (req, res) => {
             'SELECT certificate_file FROM student_achievements WHERE student_id = ?',
             [studentId]
         );
+        if (userId) {
+            const [notices] = await connection.query(
+                'SELECT attachment_file FROM notices WHERE user_id = ?',
+                [userId]
+            );
+            documentFiles = notices
+                .map((record) => record.attachment_file)
+                .filter((filename) => typeof filename === 'string' && filename);
+        }
 
         for (const table of [
             'student_achievements',
@@ -316,9 +327,10 @@ router.delete("/:id", async (req, res) => {
             .map((record) => removeAchievementPdf({
                 path: path.join(uploadDirectory, record.certificate_file)
             })));
-    if (fileCleanupResults.includes(false)) {
+    const documentCleanupResults = await Promise.all(documentFiles.map(removeDocumentPdf));
+    if (fileCleanupResults.includes(false) || documentCleanupResults.includes(false)) {
         return res.status(500).json({
-            message: 'Student and account were deleted, but some certificate files could not be removed'
+            message: 'Student and account were deleted, but some uploaded files could not be removed'
         });
     }
 

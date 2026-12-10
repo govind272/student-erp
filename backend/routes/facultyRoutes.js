@@ -7,6 +7,7 @@ const {
     generateTemporaryPassword,
     hashPassword
 } = require("../utils/passwords");
+const { removeDocumentPdf } = require("../middleware/documentUpload");
 const promiseDb = db.promise();
 
 router.use(auth, requireRole("admin"));
@@ -188,6 +189,7 @@ router.delete("/:id", async (req, res) => {
     }
 
     let connection;
+    let documentFiles = [];
     try {
         connection = await promiseDb.getConnection();
         await connection.beginTransaction();
@@ -216,6 +218,21 @@ router.delete("/:id", async (req, res) => {
             }
             hasFacultyAccount = accounts.length > 0;
         }
+
+        const [assignments] = await connection.query(
+            'SELECT attachment_file FROM assignments WHERE faculty_id = ?',
+            [facultyId]
+        );
+        const notices = userId
+            ? await connection.query(
+                'SELECT attachment_file FROM notices WHERE user_id = ?',
+                [userId]
+            )
+            : [[]];
+        documentFiles = [
+            ...assignments.map((record) => record.attachment_file),
+            ...notices[0].map((record) => record.attachment_file)
+        ].filter((filename) => typeof filename === 'string' && filename);
 
         for (const table of [
             'assignments',
@@ -256,6 +273,12 @@ router.delete("/:id", async (req, res) => {
         }
 
         await connection.commit();
+        const cleanupResults = await Promise.all(documentFiles.map(removeDocumentPdf));
+        if (cleanupResults.includes(false)) {
+            return res.status(500).json({
+                message: "Faculty account was deleted, but some linked PDFs could not be removed"
+            });
+        }
         res.json({ message: "Faculty account and all linked information deleted successfully" });
     } catch (error) {
         if (connection) {

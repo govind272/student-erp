@@ -15,13 +15,21 @@ The output is `frontend/dist`. Serve that directory locally to test the producti
 
 ## Permanent account deletion
 
-Admin deletion permanently removes the user's login account and profile. Student deletion also removes that student's attendance, marks, fees, achievements, certificate files, and notices linked to the account. Faculty deletion removes that faculty member's assignments, attendance, marks, faculty-subject links, and linked notices. Shared subjects and timetable entries are retained.
+Admin deletion permanently removes the user's login account and profile. Student deletion also removes that student's attendance, marks, fees, achievements, certificate files, and notices linked to the account. Faculty deletion removes that faculty member's assignments, attendance, marks, faculty-subject links, and linked notices. Uploaded PDFs are cleaned up after their database records are deleted. Shared subjects and timetable entries are retained.
 
-The database deletions run in a transaction. If a database delete fails, the transaction is rolled back; student certificate files are removed after the database transaction commits.
+The database deletions run in a transaction. If a database delete fails, the transaction is rolled back; uploaded files are removed after the database transaction commits.
 
-Deleting a subject permanently removes its timetable entries, assignments, faculty-subject links, student attendance, and marks in one transaction. Student records for other subjects are retained.
+Deleting a subject permanently removes its timetable entries, assignments, subject notices, faculty-subject links, student attendance, and marks in one transaction. Student records for other subjects are retained.
 
 Students can edit or delete only their own achievement entries. Replacing or removing a certificate also cleans up the previous PDF.
+
+## Faculty notices and assignment PDFs
+
+Faculty can post notices for an assigned subject, edit only notices they authored, and attach optional PDFs to notices and assignments. Students see faculty notices for subjects matching their branch and semester, while existing college-wide notices remain visible. PDFs are limited to 10 MB.
+
+Before deploying, back up the database, check that `subjects.subject_id` is compatible with the migration's `INT` column, and apply `backend/migrations/20261211_add_faculty_notice_assignment_pdfs.sql` in the intended environment. The migration is not run automatically.
+
+For persistent uploads, mount a disk at `/var/data` and configure `UPLOADS_DIR=/var/data/uploads/achievements`. Achievement certificates remain in the `achievements` directory; notice and assignment PDFs are stored in the sibling `/var/data/uploads/documents` directory. Without persistent storage, local uploads may be lost on redeploy or instance replacement.
 
 ## Faculty live attendance
 

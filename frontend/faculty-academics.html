@@ -160,8 +160,21 @@
                     <label for="assignmentDescription">Description</label>
                     <textarea id="assignmentDescription" rows="3"></textarea>
                 </div>
+                <div class="form-field">
+                    <label for="assignmentPdf">PDF attachment (optional, max 10 MB)</label>
+                    <input type="file" id="assignmentPdf" accept="application/pdf,.pdf">
+                </div>
+                <div class="form-field" id="assignmentCurrentPdf" hidden>
+                    <label>Current PDF</label>
+                    <a href="#" id="assignmentCurrentPdfLink">Download current PDF</a>
+                    <label class="file-remove-control">
+                        <input type="checkbox" id="removeAssignmentPdf">
+                        Remove current PDF
+                    </label>
+                </div>
                 <div class="form-actions">
                     <button type="submit" class="primary-btn" id="saveAssignmentBtn">Add Assignment</button>
+                    <button type="button" class="row-save-btn" id="cancelAssignmentBtn" hidden>Cancel Edit</button>
                     <span class="status-message" id="assignmentStatus" role="status"></span>
                 </div>
             </form>
@@ -175,11 +188,12 @@
                             <th>Title</th>
                             <th>Description</th>
                             <th>Due Date</th>
+                            <th>PDF</th>
                             <th>Action</th>
                         </tr>
                     </thead>
                     <tbody id="assignmentsTable">
-                        <tr><td colspan="5" class="empty-state">Loading assignments...</td></tr>
+                        <tr><td colspan="6" class="empty-state">Loading assignments...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -187,19 +201,57 @@
 
         <section class="academic-panel" id="notices">
             <h2>Notices</h2>
-            <p class="panel-help">Read current college notices.</p>
+            <p class="panel-help">Post notices for students enrolled in one of your assigned subjects.</p>
+            <form id="facultyNoticeForm" class="assignment-form">
+                <div class="form-field">
+                    <label for="noticeSubjectSelect">Assigned subject</label>
+                    <select id="noticeSubjectSelect" data-subject-select required>
+                        <option value="">Select a subject</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="noticeTitle">Title</label>
+                    <input type="text" id="noticeTitle" maxlength="200" required>
+                </div>
+                <div class="form-field form-field-wide">
+                    <label for="noticeMessage">Message</label>
+                    <textarea id="noticeMessage" rows="3" maxlength="10000" required></textarea>
+                </div>
+                <div class="form-field">
+                    <label for="noticePdf">PDF attachment (optional, max 10 MB)</label>
+                    <input type="file" id="noticePdf" accept="application/pdf,.pdf">
+                </div>
+                <div class="form-field" id="noticeCurrentPdf" hidden>
+                    <label>Current PDF</label>
+                    <a href="#" id="noticeCurrentPdfLink">Download current PDF</a>
+                    <label class="file-remove-control">
+                        <input type="checkbox" id="removeNoticePdf">
+                        Remove current PDF
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="primary-btn" id="saveNoticeBtn">Post Notice</button>
+                    <button type="button" class="row-save-btn" id="cancelNoticeBtn" hidden>Cancel Edit</button>
+                    <span class="status-message" id="noticeStatus" role="status"></span>
+                </div>
+            </form>
+
+            <h3 class="subheading">Notices</h3>
             <div class="table-wrap">
                 <table>
                     <thead>
                         <tr>
                             <th>Title</th>
                             <th>Message</th>
+                            <th>Subject</th>
                             <th>Posted By</th>
                             <th>Date</th>
+                            <th>PDF</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody id="noticesTable">
-                        <tr><td colspan="4" class="empty-state">Loading notices...</td></tr>
+                        <tr><td colspan="7" class="empty-state">Loading notices...</td></tr>
                     </tbody>
                 </table>
             </div>

@@ -27,14 +27,33 @@ const elements = {
     assignmentTitle: document.getElementById('assignmentTitle'),
     assignmentDescription: document.getElementById('assignmentDescription'),
     assignmentDueDate: document.getElementById('assignmentDueDate'),
+    assignmentPdf: document.getElementById('assignmentPdf'),
+    assignmentCurrentPdf: document.getElementById('assignmentCurrentPdf'),
+    assignmentCurrentPdfLink: document.getElementById('assignmentCurrentPdfLink'),
+    removeAssignmentPdf: document.getElementById('removeAssignmentPdf'),
     saveAssignmentBtn: document.getElementById('saveAssignmentBtn'),
+    cancelAssignmentBtn: document.getElementById('cancelAssignmentBtn'),
     assignmentsTable: document.getElementById('assignmentsTable'),
+    facultyNoticeForm: document.getElementById('facultyNoticeForm'),
+    noticeSubjectSelect: document.getElementById('noticeSubjectSelect'),
+    noticeTitle: document.getElementById('noticeTitle'),
+    noticeMessage: document.getElementById('noticeMessage'),
+    noticePdf: document.getElementById('noticePdf'),
+    noticeCurrentPdf: document.getElementById('noticeCurrentPdf'),
+    noticeCurrentPdfLink: document.getElementById('noticeCurrentPdfLink'),
+    removeNoticePdf: document.getElementById('removeNoticePdf'),
+    saveNoticeBtn: document.getElementById('saveNoticeBtn'),
+    cancelNoticeBtn: document.getElementById('cancelNoticeBtn'),
+    noticeStatus: document.getElementById('noticeStatus'),
     noticesTable: document.getElementById('noticesTable'),
     timetableTable: document.getElementById('timetableTable')
 };
 
 let assignments = [];
+let notices = [];
 let attendanceRosterLoadedFor = null;
+let editingAssignmentId = null;
+let editingNoticeId = null;
 
 function logOut() {
     localStorage.removeItem('token');
@@ -52,6 +71,55 @@ function setStatus(element, message, type) {
     if (type) {
         element.classList.add(type);
     }
+}
+
+async function downloadFacultyPdf(path, filename, statusElement) {
+    try {
+        const response = await fetch(`${API}${path}`, {
+            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        });
+
+        if (response.status === 401 || response.status === 403) {
+            logOut();
+            return;
+        }
+        if (!response.ok) {
+            const contentType = response.headers.get('content-type') || '';
+            const data = contentType.includes('application/json')
+                ? await response.json()
+                : {};
+            throw new Error(data.message || `Download failed (${response.status})`);
+        }
+
+        const fileUrl = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = fileUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
+    } catch (error) {
+        setStatus(statusElement, error.message, 'error');
+    }
+}
+
+function addPdfButton(cell, path, filename, statusElement) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'row-save-btn';
+    button.textContent = 'Download PDF';
+    button.addEventListener('click', () => {
+        downloadFacultyPdf(path, filename, statusElement);
+    });
+    cell.appendChild(button);
+}
+
+function setPdfLink(link, path, filename, statusElement) {
+    link.onclick = (event) => {
+        event.preventDefault();
+        downloadFacultyPdf(path, filename, statusElement);
+    };
 }
 
 async function loadAttendanceRoster() {
@@ -443,7 +511,7 @@ async function loadAssignments() {
         elements.assignmentsTable.replaceChildren();
 
         if (assignments.length === 0) {
-            addEmptyRow(elements.assignmentsTable, 5, 'No assignments have been added yet.');
+            addEmptyRow(elements.assignmentsTable, 6, 'No assignments have been added yet.');
             return;
         }
 
@@ -453,6 +521,18 @@ async function loadAssignments() {
             addCell(row, assignment.title);
             addCell(row, assignment.description || '-');
             addCell(row, String(assignment.due_date).slice(0, 10));
+            const pdfCell = document.createElement('td');
+            if (Number(assignment.has_attachment)) {
+                addPdfButton(
+                    pdfCell,
+                    `/assignments/${encodeURIComponent(assignment.assignment_id)}/attachment`,
+                    `assignment-${assignment.assignment_id}.pdf`,
+                    elements.assignmentStatus
+                );
+            } else {
+                pdfCell.textContent = '-';
+            }
+            row.appendChild(pdfCell);
             const actions = document.createElement('td');
             const editButton = document.createElement('button');
             editButton.type = 'button';
@@ -469,7 +549,7 @@ async function loadAssignments() {
             elements.assignmentsTable.appendChild(row);
         });
     } catch (error) {
-        addEmptyRow(elements.assignmentsTable, 5, error.message);
+        addEmptyRow(elements.assignmentsTable, 6, error.message);
     }
 }
 
@@ -482,29 +562,35 @@ async function editAssignment(assignmentId) {
         return;
     }
 
-    const title = prompt('Assignment title:', assignment.title);
-    if (title === null) return;
-    const description = prompt('Assignment description:', assignment.description || '');
-    if (description === null) return;
-    const dueDate = prompt('Due date (YYYY-MM-DD):', String(assignment.due_date).slice(0, 10));
-    if (dueDate === null) return;
-
-    try {
-        const result = await request(`/assignments/${encodeURIComponent(assignmentId)}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                subject_id: assignment.subject_id,
-                title: title.trim(),
-                description: description.trim(),
-                due_date: dueDate.trim()
-            })
-        });
-        setStatus(elements.assignmentStatus, result.message, 'success');
-        await loadAssignments();
-    } catch (error) {
-        setStatus(elements.assignmentStatus, error.message, 'error');
+    editingAssignmentId = Number(assignmentId);
+    elements.assignmentSubjectSelect.value = String(assignment.subject_id);
+    elements.assignmentTitle.value = assignment.title;
+    elements.assignmentDescription.value = assignment.description || '';
+    elements.assignmentDueDate.value = String(assignment.due_date).slice(0, 10);
+    elements.assignmentPdf.value = '';
+    elements.removeAssignmentPdf.checked = false;
+    elements.assignmentCurrentPdf.hidden = !Number(assignment.has_attachment);
+    if (Number(assignment.has_attachment)) {
+        setPdfLink(
+            elements.assignmentCurrentPdfLink,
+            `/assignments/${encodeURIComponent(assignment.assignment_id)}/attachment`,
+            `assignment-${assignment.assignment_id}.pdf`,
+            elements.assignmentStatus
+        );
     }
+    elements.saveAssignmentBtn.textContent = 'Update Assignment';
+    elements.cancelAssignmentBtn.hidden = false;
+    setStatus(elements.assignmentStatus, '', null);
+    elements.assignmentForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function cancelAssignmentEdit() {
+    editingAssignmentId = null;
+    elements.assignmentForm.reset();
+    elements.assignmentCurrentPdf.hidden = true;
+    elements.saveAssignmentBtn.textContent = 'Add Assignment';
+    elements.cancelAssignmentBtn.hidden = true;
+    setStatus(elements.assignmentStatus, '', null);
 }
 
 async function deleteAssignment(assignmentId) {
@@ -523,10 +609,10 @@ async function deleteAssignment(assignmentId) {
 
 async function loadNotices() {
     try {
-        const notices = await request('/notices');
+        notices = await request('/notices');
         elements.noticesTable.replaceChildren();
         if (notices.length === 0) {
-            addEmptyRow(elements.noticesTable, 4, 'No notices are available.');
+            addEmptyRow(elements.noticesTable, 7, 'No notices are available.');
             return;
         }
 
@@ -534,13 +620,80 @@ async function loadNotices() {
             const row = document.createElement('tr');
             addCell(row, notice.title);
             addCell(row, notice.message);
+            addCell(row, notice.subject_code
+                ? `${notice.subject_code} - ${notice.subject_name}`
+                : 'College-wide');
             addCell(row, notice.posted_by || 'Admin');
             addCell(row, notice.posted_date ? new Date(notice.posted_date).toLocaleDateString() : '-');
+            const pdfCell = document.createElement('td');
+            if (Number(notice.has_attachment)) {
+                addPdfButton(
+                    pdfCell,
+                    `/notices/${encodeURIComponent(notice.notice_id)}/attachment`,
+                    `notice-${notice.notice_id}.pdf`,
+                    elements.noticeStatus
+                );
+            } else {
+                pdfCell.textContent = '-';
+            }
+            row.appendChild(pdfCell);
+
+            const actions = document.createElement('td');
+            if (Number(notice.can_edit)) {
+                const editButton = document.createElement('button');
+                editButton.type = 'button';
+                editButton.className = 'row-save-btn';
+                editButton.textContent = 'Edit';
+                editButton.addEventListener('click', () => editNotice(notice.notice_id));
+                actions.appendChild(editButton);
+            } else {
+                actions.textContent = '-';
+            }
+            row.appendChild(actions);
             elements.noticesTable.appendChild(row);
         });
     } catch (error) {
-        addEmptyRow(elements.noticesTable, 4, error.message);
+        addEmptyRow(elements.noticesTable, 7, error.message);
     }
+}
+
+function editNotice(noticeId) {
+    const notice = notices.find(
+        (item) => Number(item.notice_id) === Number(noticeId)
+    );
+    if (!notice) {
+        setStatus(elements.noticeStatus, 'Notice not found.', 'error');
+        return;
+    }
+
+    editingNoticeId = Number(noticeId);
+    elements.noticeSubjectSelect.value = String(notice.subject_id);
+    elements.noticeTitle.value = notice.title;
+    elements.noticeMessage.value = notice.message;
+    elements.noticePdf.value = '';
+    elements.removeNoticePdf.checked = false;
+    elements.noticeCurrentPdf.hidden = !Number(notice.has_attachment);
+    if (Number(notice.has_attachment)) {
+        setPdfLink(
+            elements.noticeCurrentPdfLink,
+            `/notices/${encodeURIComponent(notice.notice_id)}/attachment`,
+            `notice-${notice.notice_id}.pdf`,
+            elements.noticeStatus
+        );
+    }
+    elements.saveNoticeBtn.textContent = 'Update Notice';
+    elements.cancelNoticeBtn.hidden = false;
+    setStatus(elements.noticeStatus, '', null);
+    elements.facultyNoticeForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function cancelNoticeEdit() {
+    editingNoticeId = null;
+    elements.facultyNoticeForm.reset();
+    elements.noticeCurrentPdf.hidden = true;
+    elements.saveNoticeBtn.textContent = 'Post Notice';
+    elements.cancelNoticeBtn.hidden = true;
+    setStatus(elements.noticeStatus, '', null);
 }
 
 async function loadTimetable() {
@@ -607,6 +760,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         elements.markAllPresentBtn.disabled = true;
         elements.markAllAbsentBtn.disabled = true;
     });
+    elements.assignmentPdf.addEventListener('change', () => {
+        if (elements.assignmentPdf.files.length) {
+            elements.removeAssignmentPdf.checked = false;
+        }
+    });
+    elements.noticePdf.addEventListener('change', () => {
+        if (elements.noticePdf.files.length) {
+            elements.removeNoticePdf.checked = false;
+        }
+    });
+    elements.cancelAssignmentBtn.addEventListener('click', cancelAssignmentEdit);
+    elements.cancelNoticeBtn.addEventListener('click', cancelNoticeEdit);
     elements.loadMarksBtn.addEventListener('click', () => {
         loadRoster(elements.marksSubjectSelect.value, elements.marksTable, elements.marksStatus, 'marks');
     });
@@ -617,23 +782,62 @@ document.addEventListener('DOMContentLoaded', async () => {
         setStatus(elements.assignmentStatus, 'Saving assignment...', null);
 
         try {
-            const result = await request('/assignments', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    subject_id: Number(elements.assignmentSubjectSelect.value),
-                    title: elements.assignmentTitle.value.trim(),
-                    description: elements.assignmentDescription.value.trim(),
-                    due_date: elements.assignmentDueDate.value
-                })
+            const formData = new FormData();
+            formData.append('subject_id', elements.assignmentSubjectSelect.value);
+            formData.append('title', elements.assignmentTitle.value.trim());
+            formData.append('description', elements.assignmentDescription.value.trim());
+            formData.append('due_date', elements.assignmentDueDate.value);
+            formData.append('remove_attachment', String(elements.removeAssignmentPdf.checked));
+            if (elements.assignmentPdf.files[0]) {
+                formData.append('pdf', elements.assignmentPdf.files[0]);
+            }
+
+            const endpoint = editingAssignmentId
+                ? `/assignments/${encodeURIComponent(editingAssignmentId)}`
+                : '/assignments';
+            const result = await request(endpoint, {
+                method: editingAssignmentId ? 'PUT' : 'POST',
+                body: formData
             });
-            elements.assignmentForm.reset();
+            cancelAssignmentEdit();
             setStatus(elements.assignmentStatus, result.message, 'success');
             await loadAssignments();
         } catch (error) {
             setStatus(elements.assignmentStatus, error.message, 'error');
         } finally {
             elements.saveAssignmentBtn.disabled = false;
+        }
+    });
+
+    elements.facultyNoticeForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        elements.saveNoticeBtn.disabled = true;
+        setStatus(elements.noticeStatus, 'Saving notice...', null);
+
+        try {
+            const formData = new FormData();
+            formData.append('subject_id', elements.noticeSubjectSelect.value);
+            formData.append('title', elements.noticeTitle.value.trim());
+            formData.append('message', elements.noticeMessage.value.trim());
+            formData.append('remove_attachment', String(elements.removeNoticePdf.checked));
+            if (elements.noticePdf.files[0]) {
+                formData.append('pdf', elements.noticePdf.files[0]);
+            }
+
+            const endpoint = editingNoticeId
+                ? `/notices/${encodeURIComponent(editingNoticeId)}`
+                : '/notices';
+            const result = await request(endpoint, {
+                method: editingNoticeId ? 'PUT' : 'POST',
+                body: formData
+            });
+            cancelNoticeEdit();
+            setStatus(elements.noticeStatus, result.message, 'success');
+            await loadNotices();
+        } catch (error) {
+            setStatus(elements.noticeStatus, error.message, 'error');
+        } finally {
+            elements.saveNoticeBtn.disabled = false;
         }
     });
 

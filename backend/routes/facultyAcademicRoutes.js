@@ -5,6 +5,12 @@ const promiseDb = db.promise();
 const auth = require('../middleware/auth');
 const requireRole = require('../middleware/requireRole');
 const { canonicalBranchSql } = require('../utils/academic');
+const {
+    getDocumentPath,
+    isPdfFile,
+    receiveDocumentPdf,
+    removeDocumentPdf
+} = require('../middleware/documentUpload');
 
 router.use(auth, requireRole('faculty'));
 
@@ -23,6 +29,55 @@ function isValidDate(value) {
     return date.getUTCFullYear() === year &&
         date.getUTCMonth() === month - 1 &&
         date.getUTCDate() === day;
+}
+
+function isValidNotice(title, message) {
+    return typeof title === 'string' &&
+        title.trim().length > 0 &&
+        title.trim().length <= 200 &&
+        typeof message === 'string' &&
+        message.trim().length > 0 &&
+        message.length <= 10000;
+}
+
+async function validateUploadedPdf(req, res) {
+    if (!req.file) return true;
+
+    try {
+        if (await isPdfFile(req.file.path)) return true;
+    } catch (error) {
+        console.error('Uploaded PDF verification error:', error);
+        await removeDocumentPdf(req.file.filename);
+        res.status(500).json({ message: 'Unable to verify uploaded PDF' });
+        return false;
+    }
+
+    await removeDocumentPdf(req.file.filename);
+    res.status(400).json({ message: 'Uploaded file is not a valid PDF' });
+    return false;
+}
+
+async function discardUploadedPdf(req) {
+    if (req.file) {
+        await removeDocumentPdf(req.file.filename);
+    }
+}
+
+function sendPdf(res, filename, downloadName) {
+    const filePath = getDocumentPath(filename);
+    if (!filePath) {
+        return res.status(404).json({ message: 'PDF file is unavailable' });
+    }
+
+    res.download(filePath, downloadName, (error) => {
+        if (error) {
+            if (res.headersSent) {
+                console.error('PDF download stream error:', error);
+                return;
+            }
+            res.status(404).json({ message: 'PDF file is unavailable' });
+        }
+    });
 }
 
 async function hasAssignedSubject(facultyId, subjectId) {
@@ -96,14 +151,148 @@ router.get('/subjects', async (req, res) => {
 router.get('/notices', async (req, res) => {
     try {
         const [notices] = await promiseDb.query(
-            `SELECT notice_id, title, message, posted_by, posted_date
-             FROM notices
-             ORDER BY posted_date DESC, notice_id DESC`
+            `SELECT n.notice_id, n.title, n.message, n.posted_by, n.posted_date,
+                    n.subject_id, sub.subject_code, sub.subject_name,
+                    n.attachment_file IS NOT NULL AS has_attachment,
+                    n.user_id = ? AS can_edit
+             FROM notices n
+             LEFT JOIN subjects sub ON sub.subject_id = n.subject_id
+             ORDER BY n.posted_date DESC, n.notice_id DESC`,
+            [req.user.user_id]
         );
         res.json(notices);
     } catch (err) {
         console.error('Faculty notices error:', err);
         res.status(500).json({ message: 'Failed to load notices' });
+    }
+});
+
+router.post('/notices', receiveDocumentPdf, async (req, res) => {
+    const { subject_id, title, message } = req.body || {};
+    const subjectId = Number(subject_id);
+
+    if (!isPositiveInteger(subject_id) || !isValidNotice(title, message)) {
+        await discardUploadedPdf(req);
+        return res.status(400).json({
+            message: 'Choose an assigned subject and enter a title and message'
+        });
+    }
+
+    try {
+        if (!(await hasAssignedSubject(req.user.faculty_id, subjectId))) {
+            await discardUploadedPdf(req);
+            return res.status(404).json({ message: 'Assigned subject not found' });
+        }
+        if (!(await validateUploadedPdf(req, res))) return;
+
+        await promiseDb.query(
+            `INSERT INTO notices
+                (title, message, posted_by, user_id, subject_id, attachment_file)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+                title.trim(),
+                message.trim(),
+                req.user.name || 'Faculty',
+                req.user.user_id,
+                subjectId,
+                req.file ? req.file.filename : null
+            ]
+        );
+
+        res.status(201).json({ message: 'Notice posted successfully' });
+    } catch (error) {
+        await discardUploadedPdf(req);
+        console.error('Faculty notice create error:', error);
+        res.status(500).json({ message: 'Failed to post notice' });
+    }
+});
+
+router.put('/notices/:noticeId', receiveDocumentPdf, async (req, res) => {
+    const noticeId = Number(req.params.noticeId);
+    const { subject_id, title, message, remove_attachment: removeAttachment } = req.body || {};
+    const subjectId = Number(subject_id);
+    const removeExistingPdf = removeAttachment === 'true';
+
+    if (
+        !isPositiveInteger(noticeId) ||
+        !isPositiveInteger(subject_id) ||
+        !isValidNotice(title, message) ||
+        (req.file && removeExistingPdf)
+    ) {
+        await discardUploadedPdf(req);
+        return res.status(400).json({ message: 'Enter valid notice details' });
+    }
+
+    let updated = false;
+    try {
+        if (!(await hasAssignedSubject(req.user.faculty_id, subjectId))) {
+            await discardUploadedPdf(req);
+            return res.status(404).json({ message: 'Assigned subject not found' });
+        }
+        if (!(await validateUploadedPdf(req, res))) return;
+
+        const [notices] = await promiseDb.query(
+            `SELECT attachment_file
+             FROM notices
+             WHERE notice_id = ? AND user_id = ?`,
+            [noticeId, req.user.user_id]
+        );
+        if (!notices.length) {
+            await discardUploadedPdf(req);
+            return res.status(404).json({ message: 'Your notice was not found' });
+        }
+
+        const previousPdf = notices[0].attachment_file;
+        const nextPdf = req.file
+            ? req.file.filename
+            : (removeExistingPdf ? null : previousPdf);
+        await promiseDb.query(
+            `UPDATE notices
+             SET title = ?, message = ?, subject_id = ?, attachment_file = ?
+             WHERE notice_id = ? AND user_id = ?`,
+            [
+                title.trim(),
+                message.trim(),
+                subjectId,
+                nextPdf,
+                noticeId,
+                req.user.user_id
+            ]
+        );
+        updated = true;
+
+        if (previousPdf && previousPdf !== nextPdf &&
+            !(await removeDocumentPdf(previousPdf))) {
+            return res.status(500).json({
+                message: 'Notice updated, but its previous PDF could not be removed'
+            });
+        }
+        res.json({ message: 'Notice updated successfully' });
+    } catch (error) {
+        if (!updated) await discardUploadedPdf(req);
+        console.error('Faculty notice update error:', error);
+        res.status(500).json({ message: 'Failed to update notice' });
+    }
+});
+
+router.get('/notices/:noticeId/attachment', async (req, res) => {
+    const noticeId = Number(req.params.noticeId);
+    if (!isPositiveInteger(noticeId)) {
+        return res.status(400).json({ message: 'A valid notice ID is required' });
+    }
+
+    try {
+        const [notices] = await promiseDb.query(
+            'SELECT attachment_file FROM notices WHERE notice_id = ?',
+            [noticeId]
+        );
+        if (!notices.length || !notices[0].attachment_file) {
+            return res.status(404).json({ message: 'Notice PDF not found' });
+        }
+        return sendPdf(res, notices[0].attachment_file, `notice-${noticeId}.pdf`);
+    } catch (error) {
+        console.error('Faculty notice PDF error:', error);
+        res.status(500).json({ message: 'Unable to load notice PDF' });
     }
 });
 
@@ -476,6 +665,7 @@ router.get('/assignments', async (req, res) => {
                 a.description,
                 a.due_date,
                 a.created_at,
+                a.attachment_file IS NOT NULL AS has_attachment,
                 s.subject_code,
                 s.subject_name
              FROM assignments a
@@ -492,7 +682,30 @@ router.get('/assignments', async (req, res) => {
     }
 });
 
-router.post('/assignments', async (req, res) => {
+router.get('/assignments/:assignmentId/attachment', async (req, res) => {
+    const assignmentId = Number(req.params.assignmentId);
+    if (!isPositiveInteger(assignmentId)) {
+        return res.status(400).json({ message: 'A valid assignment ID is required' });
+    }
+
+    try {
+        const [assignments] = await promiseDb.query(
+            `SELECT attachment_file
+             FROM assignments
+             WHERE assignment_id = ? AND faculty_id = ?`,
+            [assignmentId, req.user.faculty_id]
+        );
+        if (!assignments.length || !assignments[0].attachment_file) {
+            return res.status(404).json({ message: 'Assignment PDF not found' });
+        }
+        return sendPdf(res, assignments[0].attachment_file, `assignment-${assignmentId}.pdf`);
+    } catch (error) {
+        console.error('Faculty assignment PDF error:', error);
+        res.status(500).json({ message: 'Unable to load assignment PDF' });
+    }
+});
+
+router.post('/assignments', receiveDocumentPdf, async (req, res) => {
     const { subject_id, title, description, due_date } = req.body || {};
     const subjectId = Number(subject_id);
     const cleanTitle = typeof title === 'string' ? title.trim() : '';
@@ -501,40 +714,58 @@ router.post('/assignments', async (req, res) => {
         !isPositiveInteger(subject_id) ||
         !cleanTitle ||
         cleanTitle.length > 200 ||
-        !isValidDate(due_date)
+        !isValidDate(due_date) ||
+        (description !== undefined && description !== null && typeof description !== 'string')
     ) {
+        await discardUploadedPdf(req);
         return res.status(400).json({ message: 'Enter a subject, title, and valid due date' });
     }
 
-    if (description !== undefined && description !== null && typeof description !== 'string') {
-        return res.status(400).json({ message: 'Description must be text' });
-    }
-
+    let created = false;
     try {
         const facultyId = req.user.faculty_id;
 
         if (!(await hasAssignedSubject(facultyId, subjectId))) {
+            await discardUploadedPdf(req);
             return res.status(404).json({ message: 'Assigned subject not found' });
         }
+        if (!(await validateUploadedPdf(req, res))) return;
 
         await promiseDb.query(
-            `INSERT INTO assignments (subject_id, title, description, due_date, faculty_id)
-             VALUES (?, ?, ?, ?, ?)`,
-            [subjectId, cleanTitle, description ? description.trim() : null, due_date, facultyId]
+            `INSERT INTO assignments
+                (subject_id, title, description, due_date, faculty_id, attachment_file)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+                subjectId,
+                cleanTitle,
+                description ? description.trim() : null,
+                due_date,
+                facultyId,
+                req.file ? req.file.filename : null
+            ]
         );
+        created = true;
 
         res.status(201).json({ message: 'Assignment added successfully' });
     } catch (err) {
+        if (!created) await discardUploadedPdf(req);
         console.error('Assignment save error:', err);
         res.status(500).json({ message: 'Failed to add assignment' });
     }
 });
 
-router.put('/assignments/:assignmentId', async (req, res) => {
+router.put('/assignments/:assignmentId', receiveDocumentPdf, async (req, res) => {
     const assignmentId = Number(req.params.assignmentId);
-    const { subject_id, title, description, due_date } = req.body || {};
+    const {
+        subject_id,
+        title,
+        description,
+        due_date,
+        remove_attachment: removeAttachment
+    } = req.body || {};
     const subjectId = Number(subject_id);
     const cleanTitle = typeof title === 'string' ? title.trim() : '';
+    const removeExistingPdf = removeAttachment === 'true';
 
     if (
         !isPositiveInteger(assignmentId) ||
@@ -542,28 +773,40 @@ router.put('/assignments/:assignmentId', async (req, res) => {
         !cleanTitle ||
         cleanTitle.length > 200 ||
         !isValidDate(due_date) ||
-        (description !== undefined && description !== null && typeof description !== 'string')
+        (description !== undefined && description !== null && typeof description !== 'string') ||
+        (req.file && removeExistingPdf)
     ) {
+        await discardUploadedPdf(req);
         return res.status(400).json({ message: 'Enter valid assignment details' });
     }
 
+    let updated = false;
     try {
         const facultyId = req.user.faculty_id;
         if (!(await hasAssignedSubject(facultyId, subjectId))) {
+            await discardUploadedPdf(req);
             return res.status(404).json({ message: 'Assigned subject not found' });
         }
+        if (!(await validateUploadedPdf(req, res))) return;
 
         const [existing] = await promiseDb.query(
-            'SELECT assignment_id FROM assignments WHERE assignment_id = ? AND faculty_id = ?',
+            `SELECT attachment_file FROM assignments
+             WHERE assignment_id = ? AND faculty_id = ?`,
             [assignmentId, facultyId]
         );
         if (existing.length === 0) {
+            await discardUploadedPdf(req);
             return res.status(404).json({ message: 'Assignment not found' });
         }
 
+        const previousPdf = existing[0].attachment_file;
+        const nextPdf = req.file
+            ? req.file.filename
+            : (removeExistingPdf ? null : previousPdf);
         await promiseDb.query(
             `UPDATE assignments
-             SET subject_id = ?, title = ?, description = ?, due_date = ?
+             SET subject_id = ?, title = ?, description = ?, due_date = ?,
+                 attachment_file = ?
              WHERE assignment_id = ? AND faculty_id = ?`,
             [
                 subjectId,
@@ -572,13 +815,23 @@ router.put('/assignments/:assignmentId', async (req, res) => {
                     ? description.trim()
                     : null,
                 due_date,
+                nextPdf,
                 assignmentId,
                 facultyId
             ]
         );
+        updated = true;
+
+        if (previousPdf && previousPdf !== nextPdf &&
+            !(await removeDocumentPdf(previousPdf))) {
+            return res.status(500).json({
+                message: 'Assignment updated, but its previous PDF could not be removed'
+            });
+        }
 
         res.json({ message: 'Assignment updated successfully' });
     } catch (err) {
+        if (!updated) await discardUploadedPdf(req);
         console.error('Assignment update error:', err);
         res.status(500).json({ message: 'Failed to update assignment' });
     }
@@ -591,12 +844,27 @@ router.delete('/assignments/:assignmentId', async (req, res) => {
     }
 
     try {
+        const [assignments] = await promiseDb.query(
+            `SELECT attachment_file FROM assignments
+             WHERE assignment_id = ? AND faculty_id = ?`,
+            [assignmentId, req.user.faculty_id]
+        );
+        if (!assignments.length) {
+            return res.status(404).json({ message: 'Assignment not found' });
+        }
+
         const [result] = await promiseDb.query(
             'DELETE FROM assignments WHERE assignment_id = ? AND faculty_id = ?',
             [assignmentId, req.user.faculty_id]
         );
         if (!result.affectedRows) {
             return res.status(404).json({ message: 'Assignment not found' });
+        }
+        if (assignments[0].attachment_file &&
+            !(await removeDocumentPdf(assignments[0].attachment_file))) {
+            return res.status(500).json({
+                message: 'Assignment deleted, but its PDF could not be removed'
+            });
         }
         res.json({ message: 'Assignment deleted successfully' });
     } catch (err) {

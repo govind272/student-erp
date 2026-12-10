@@ -38,6 +38,9 @@ function makeConnection() {
             if (/SELECT certificate_file FROM student_achievements/.test(sql)) {
                 return [[{ certificate_file: null }], []];
             }
+            if (/SELECT attachment_file FROM (assignments|notices)/.test(sql)) {
+                return [[], []];
+            }
 
             const deleteMatch = sql.match(/^DELETE FROM ([a-z_]+)/i);
             if (deleteMatch && deleteMatch[1] === failOnTable) {

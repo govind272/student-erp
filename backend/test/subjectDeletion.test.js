@@ -21,6 +21,9 @@ function makeConnection() {
             if (/SELECT subject_id FROM subjects/.test(sql)) {
                 return [subjectExists ? [{ subject_id: params[0] }] : [], []];
             }
+            if (/SELECT attachment_file FROM (assignments|notices)/.test(sql)) {
+                return [[], []];
+            }
 
             const deleteMatch = sql.match(/^DELETE FROM ([a-z_]+)/i);
             if (deleteMatch && deleteMatch[1] === failOnTable) {
@@ -128,6 +131,7 @@ test('subject deletion transaction removes every linked subject record before th
 
     assert.deepEqual(deletedTables(), [
         'assignments',
+        'notices',
         'attendance',
         'attendance_sessions',
         'marks',

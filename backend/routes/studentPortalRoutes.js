@@ -6,6 +6,7 @@ const requireRole = require('../middleware/requireRole');
 const {
     canonicalBranchSql
 } = require('../utils/academic');
+const { getDocumentPath } = require('../middleware/documentUpload');
 const {
     receiveAchievementPdf,
     isPdfFile,
@@ -114,6 +115,23 @@ async function removeStoredAchievementPdf(fileName) {
     }
     return removeAchievementPdf({
         path: path.join(uploadDirectory, fileName)
+    });
+}
+
+function sendDocumentPdf(res, filename, downloadName) {
+    const filePath = getDocumentPath(filename);
+    if (!filePath) {
+        return res.status(404).json({ message: 'PDF file is unavailable' });
+    }
+
+    res.download(filePath, downloadName, (error) => {
+        if (error) {
+            if (res.headersSent) {
+                console.error('Student PDF download stream error:', error);
+                return;
+            }
+            res.status(404).json({ message: 'PDF file is unavailable' });
+        }
     });
 }
 
@@ -368,14 +386,68 @@ router.delete('/achievements/:achievementId', async (req, res) => {
 router.get('/notices', async (req, res) => {
     try {
         const [notices] = await promiseDb.query(
-            `SELECT notice_id, title, message, posted_by, posted_date
-             FROM notices
-             ORDER BY posted_date DESC, notice_id DESC`
+            `SELECT n.notice_id, n.title, n.message, n.posted_by, n.posted_date,
+                    sub.subject_code, sub.subject_name,
+                    n.attachment_file IS NOT NULL AS has_attachment
+             FROM notices n
+             LEFT JOIN subjects sub ON sub.subject_id = n.subject_id
+             WHERE n.subject_id IS NULL
+                OR EXISTS (
+                    SELECT 1
+                    FROM students student
+                    JOIN subjects enrolled
+                      ON ${canonicalBranchSql('enrolled.branch')} =
+                         ${canonicalBranchSql('student.branch')}
+                     AND CAST(enrolled.semester AS UNSIGNED) =
+                         CAST(student.semester AS UNSIGNED)
+                    WHERE student.student_id = ?
+                      AND enrolled.subject_id = n.subject_id
+                )
+             ORDER BY n.posted_date DESC, n.notice_id DESC`,
+            [req.user.student_id]
         );
         res.json(notices);
     } catch (error) {
         console.error('Student notices error:', error);
         res.status(500).json({ message: 'Unable to load notices' });
+    }
+});
+
+router.get('/notices/:noticeId/attachment', async (req, res) => {
+    const noticeId = Number(req.params.noticeId);
+    if (!Number.isSafeInteger(noticeId) || noticeId < 1) {
+        return res.status(400).json({ message: 'A valid notice ID is required' });
+    }
+
+    try {
+        const [notices] = await promiseDb.query(
+            `SELECT n.attachment_file
+             FROM notices n
+             WHERE n.notice_id = ?
+               AND n.attachment_file IS NOT NULL
+               AND (
+                    n.subject_id IS NULL
+                    OR EXISTS (
+                        SELECT 1
+                        FROM students student
+                        JOIN subjects enrolled
+                          ON ${canonicalBranchSql('enrolled.branch')} =
+                             ${canonicalBranchSql('student.branch')}
+                         AND CAST(enrolled.semester AS UNSIGNED) =
+                             CAST(student.semester AS UNSIGNED)
+                        WHERE student.student_id = ?
+                          AND enrolled.subject_id = n.subject_id
+                    )
+               )`,
+            [noticeId, req.user.student_id]
+        );
+        if (!notices.length) {
+            return res.status(404).json({ message: 'Notice PDF not found' });
+        }
+        return sendDocumentPdf(res, notices[0].attachment_file, `notice-${noticeId}.pdf`);
+    } catch (error) {
+        console.error('Student notice PDF error:', error);
+        res.status(500).json({ message: 'Unable to load notice PDF' });
     }
 });
 
@@ -439,6 +511,7 @@ router.get('/assignments', async (req, res) => {
     try {
         const [assignments] = await promiseDb.query(
             `SELECT a.assignment_id, a.title, a.description, a.due_date,
+                    a.attachment_file IS NOT NULL AS has_attachment,
                     s.subject_code, s.subject_name
              FROM assignments a
              JOIN subjects s ON s.subject_id = a.subject_id
@@ -455,6 +528,44 @@ router.get('/assignments', async (req, res) => {
     } catch (error) {
         console.error('Student assignments error:', error);
         res.status(500).json({ message: 'Unable to load assignments' });
+    }
+});
+
+router.get('/assignments/:assignmentId/attachment', async (req, res) => {
+    const assignmentId = Number(req.params.assignmentId);
+    if (!Number.isSafeInteger(assignmentId) || assignmentId < 1) {
+        return res.status(400).json({ message: 'A valid assignment ID is required' });
+    }
+
+    try {
+        const [assignments] = await promiseDb.query(
+            `SELECT a.attachment_file
+             FROM assignments a
+             JOIN subjects s ON s.subject_id = a.subject_id
+             WHERE a.assignment_id = ?
+               AND a.attachment_file IS NOT NULL
+               AND EXISTS (
+                    SELECT 1
+                    FROM students student
+                    WHERE student.student_id = ?
+                      AND ${canonicalBranchSql('student.branch')} =
+                          ${canonicalBranchSql('s.branch')}
+                      AND CAST(student.semester AS UNSIGNED) =
+                          CAST(s.semester AS UNSIGNED)
+               )`,
+            [assignmentId, req.user.student_id]
+        );
+        if (!assignments.length) {
+            return res.status(404).json({ message: 'Assignment PDF not found' });
+        }
+        return sendDocumentPdf(
+            res,
+            assignments[0].attachment_file,
+            `assignment-${assignmentId}.pdf`
+        );
+    } catch (error) {
+        console.error('Student assignment PDF error:', error);
+        res.status(500).json({ message: 'Unable to load assignment PDF' });
     }
 });
 

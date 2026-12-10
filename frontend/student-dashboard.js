@@ -54,7 +54,8 @@ function renderList(
     titleKey,
     bodyKey,
     detailFormatter,
-    emptyMessage = 'Nothing to show yet.'
+    emptyMessage = 'Nothing to show yet.',
+    attachmentOptions = null
 ) {
     container.replaceChildren();
     if (items.length === 0) {
@@ -82,8 +83,65 @@ function renderList(
             small.textContent = detail;
             article.appendChild(small);
         }
+
+        if (attachmentOptions && attachmentOptions.pathFor(item)) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'row-save-btn';
+            button.textContent = 'Download PDF';
+            const status = document.createElement('p');
+            status.setAttribute('role', 'status');
+            button.addEventListener('click', async () => {
+                button.disabled = true;
+                status.textContent = '';
+                try {
+                    await downloadStudentPdf(
+                        attachmentOptions.pathFor(item),
+                        attachmentOptions.filenameFor(item)
+                    );
+                } catch (error) {
+                    status.textContent = error.message;
+                } finally {
+                    button.disabled = false;
+                }
+            });
+            article.append(button, status);
+        }
         container.appendChild(article);
     });
+}
+
+async function downloadStudentPdf(path, filename) {
+    const token = localStorage.getItem('studentToken');
+    if (!token) {
+        window.location.href = 'login.html';
+        throw new Error('Please sign in as a student');
+    }
+
+    const response = await fetch(`${STUDENT_API}${path}`, {
+        headers: { Authorization: `Bearer ${token}` }
+    });
+    if (response.status === 401 || response.status === 403) {
+        localStorage.removeItem('studentToken');
+        localStorage.removeItem('studentName');
+        window.location.href = 'login.html';
+    }
+    if (!response.ok) {
+        const contentType = response.headers.get('content-type') || '';
+        const data = contentType.includes('application/json')
+            ? await response.json()
+            : {};
+        throw new Error(data.message || `Download failed (${response.status})`);
+    }
+
+    const fileUrl = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = fileUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
 }
 
 function normalizeStudentDepartment(branch) {
@@ -361,9 +419,18 @@ async function loadNotices() {
         notices,
         'title',
         'message',
-        (notice) => `${notice.posted_by || 'Admin'} · ${
+        (notice) => `${notice.subject_code
+            ? `${notice.subject_code} - ${notice.subject_name} · `
+            : ''}${notice.posted_by || 'Admin'} · ${
             notice.posted_date ? new Date(notice.posted_date).toLocaleDateString() : ''
-        }`
+        }`,
+        undefined,
+        {
+            pathFor: (notice) => Number(notice.has_attachment)
+                ? `/notices/${encodeURIComponent(notice.notice_id)}/attachment`
+                : '',
+            filenameFor: (notice) => `notice-${notice.notice_id}.pdf`
+        }
     );
 }
 
@@ -379,7 +446,14 @@ async function loadAssignments() {
         'description',
         (assignment) => `${assignment.subject_code} - ${assignment.subject_name} · Due ${
             String(assignment.due_date).slice(0, 10)
-        }`
+        }`,
+        undefined,
+        {
+            pathFor: (assignment) => Number(assignment.has_attachment)
+                ? `/assignments/${encodeURIComponent(assignment.assignment_id)}/attachment`
+                : '',
+            filenameFor: (assignment) => `assignment-${assignment.assignment_id}.pdf`
+        }
     );
 }
 

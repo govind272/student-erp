@@ -284,6 +284,18 @@
     resize: vertical;
 }
 
+.file-remove-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 400 !important;
+}
+
+.file-remove-control input {
+    width: auto;
+    margin: 0;
+}
+
 .form-actions {
     display: flex;
     align-items: center;
