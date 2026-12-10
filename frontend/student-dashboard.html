@@ -179,7 +179,15 @@
                             <label for="certificateFile">Certificate PDF (optional, max 10 MB)</label>
                             <input type="file" id="certificateFile" name="certificate" accept=".pdf,application/pdf">
                         </div>
+                        <p class="achievement-help" id="achievementEditNote" hidden>
+                            When editing, leave the file empty to keep the current certificate.
+                        </p>
+                        <label class="achievement-current-certificate" id="removeCertificateField" hidden>
+                            <input type="checkbox" id="removeAchievementCertificate" name="remove_certificate" value="true">
+                            Remove the current certificate PDF
+                        </label>
                         <button class="achievement-submit" id="achievementSubmit" type="submit">Add achievement</button>
+                        <button class="achievement-cancel" id="achievementCancel" type="button" hidden>Cancel edit</button>
                         <p class="achievement-status" id="achievementStatus" role="status" aria-live="polite"></p>
                     </form>
                     <div id="achievementsList" class="student-list">Loading achievements...</div>

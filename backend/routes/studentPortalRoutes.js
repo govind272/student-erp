@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const db = require('../config/db');
 const auth = require('../middleware/auth');
 const requireRole = require('../middleware/requireRole');
@@ -8,7 +9,8 @@ const {
 const {
     receiveAchievementPdf,
     isPdfFile,
-    removeAchievementPdf
+    removeAchievementPdf,
+    uploadDirectory
 } = require('../middleware/achievementUpload');
 
 const router = express.Router();
@@ -50,6 +52,69 @@ function normalizeCertificateLink(value) {
 async function rejectAchievement(req, res, status, message) {
     await removeAchievementPdf(req.file);
     return res.status(status).json({ message });
+}
+
+function validateAchievementInput(body = {}) {
+    body = body && typeof body === 'object' ? body : {};
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const category = typeof body.category === 'string' ? body.category.trim() : '';
+    const description = typeof body.description === 'string' ? body.description.trim() : '';
+    const linkResult = normalizeCertificateLink(body.certificate_link);
+
+    if (
+        !title ||
+        title.length > 200 ||
+        !category ||
+        category.length > 100 ||
+        !isValidDate(body.achievement_date) ||
+        !description ||
+        description.length > 10000
+    ) {
+        return {
+            message: 'Enter a title, category, valid achievement date, and description (up to 10,000 characters)'
+        };
+    }
+
+    if (!linkResult.valid) {
+        return { message: 'Enter a valid HTTP or HTTPS certificate link' };
+    }
+
+    return {
+        values: {
+            title,
+            category,
+            achievement_date: body.achievement_date,
+            description,
+            certificate_link: linkResult.link
+        }
+    };
+}
+
+async function validateAchievementPdf(req, res) {
+    if (!req.file) return true;
+
+    try {
+        if (!(await isPdfFile(req.file.path))) {
+            await rejectAchievement(req, res, 400, 'The uploaded file is not a valid PDF');
+            return false;
+        }
+        return true;
+    } catch (error) {
+        console.error('Achievement PDF validation error:', error);
+        await rejectAchievement(req, res, 500, 'Unable to validate certificate PDF');
+        return false;
+    }
+}
+
+async function removeStoredAchievementPdf(fileName) {
+    if (!fileName) return true;
+    if (!/^[a-f0-9]{32}\.pdf$/i.test(fileName)) {
+        console.error('Invalid stored achievement certificate filename');
+        return false;
+    }
+    return removeAchievementPdf({
+        path: path.join(uploadDirectory, fileName)
+    });
 }
 
 router.get('/profile', async (req, res) => {
@@ -103,7 +168,8 @@ router.get('/subjects', async (req, res) => {
 router.get('/achievements', async (req, res) => {
     try {
         const [achievements] = await promiseDb.query(
-            `SELECT achievement_id, title, category, achievement_date,
+            `SELECT achievement_id, title, category,
+                    DATE_FORMAT(achievement_date, '%Y-%m-%d') AS achievement_date,
                     description, certificate_link,
                     certificate_file IS NOT NULL AS has_certificate,
                     created_at
@@ -120,43 +186,11 @@ router.get('/achievements', async (req, res) => {
 });
 
 router.post('/achievements', receiveAchievementPdf, async (req, res) => {
-    const { title, category, achievement_date, description, certificate_link } = req.body || {};
-    const cleanTitle = typeof title === 'string' ? title.trim() : '';
-    const cleanCategory = typeof category === 'string' ? category.trim() : '';
-    const cleanDescription = typeof description === 'string' ? description.trim() : '';
-    const linkResult = normalizeCertificateLink(certificate_link);
-
-    if (
-        !cleanTitle ||
-        cleanTitle.length > 200 ||
-        !cleanCategory ||
-        cleanCategory.length > 100 ||
-        !isValidDate(achievement_date) ||
-        !cleanDescription ||
-        cleanDescription.length > 10000
-    ) {
-        return rejectAchievement(
-            req,
-            res,
-            400,
-            'Enter a title, category, valid achievement date, and description (up to 10,000 characters)'
-        );
+    const input = validateAchievementInput(req.body);
+    if (input.message) {
+        return rejectAchievement(req, res, 400, input.message);
     }
-
-    if (!linkResult.valid) {
-        return rejectAchievement(req, res, 400, 'Enter a valid HTTP or HTTPS certificate link');
-    }
-
-    if (req.file) {
-        try {
-            if (!(await isPdfFile(req.file.path))) {
-                return rejectAchievement(req, res, 400, 'The uploaded file is not a valid PDF');
-            }
-        } catch (error) {
-            console.error('Achievement PDF validation error:', error);
-            return rejectAchievement(req, res, 500, 'Unable to validate certificate PDF');
-        }
-    }
+    if (!(await validateAchievementPdf(req, res))) return;
 
     try {
         const [result] = await promiseDb.query(
@@ -166,11 +200,11 @@ router.post('/achievements', receiveAchievementPdf, async (req, res) => {
              VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [
                 req.user.student_id,
-                cleanTitle,
-                cleanCategory,
-                achievement_date,
-                cleanDescription,
-                linkResult.link,
+                input.values.title,
+                input.values.category,
+                input.values.achievement_date,
+                input.values.description,
+                input.values.certificate_link,
                 req.file ? req.file.filename : null
             ]
         );
@@ -183,6 +217,152 @@ router.post('/achievements', receiveAchievementPdf, async (req, res) => {
         console.error('Achievement save error:', error);
         res.status(500).json({ message: 'Unable to save achievement' });
     }
+});
+
+router.put('/achievements/:achievementId', receiveAchievementPdf, async (req, res) => {
+    const achievementId = Number(req.params.achievementId);
+    if (!Number.isSafeInteger(achievementId) || achievementId < 1) {
+        return rejectAchievement(req, res, 400, 'A valid achievement ID is required');
+    }
+
+    const input = validateAchievementInput(req.body);
+    if (input.message) {
+        return rejectAchievement(req, res, 400, input.message);
+    }
+    if (!(await validateAchievementPdf(req, res))) return;
+
+    let connection;
+    let previousCertificate = null;
+    let updatedCertificate = null;
+    try {
+        connection = await promiseDb.getConnection();
+        await connection.beginTransaction();
+
+        const [achievements] = await connection.query(
+            `SELECT certificate_file
+             FROM student_achievements
+             WHERE achievement_id = ? AND student_id = ?
+             FOR UPDATE`,
+            [achievementId, req.user.student_id]
+        );
+        if (!achievements.length) {
+            await connection.rollback();
+            return rejectAchievement(req, res, 404, 'Achievement not found');
+        }
+
+        previousCertificate = achievements[0].certificate_file;
+        const removeCertificate = req.body.remove_certificate === 'true';
+        updatedCertificate = req.file
+            ? req.file.filename
+            : removeCertificate
+                ? null
+                : previousCertificate;
+
+        await connection.query(
+            `UPDATE student_achievements
+             SET title = ?, category = ?, achievement_date = ?, description = ?,
+                 certificate_link = ?, certificate_file = ?
+             WHERE achievement_id = ? AND student_id = ?`,
+            [
+                input.values.title,
+                input.values.category,
+                input.values.achievement_date,
+                input.values.description,
+                input.values.certificate_link,
+                updatedCertificate,
+                achievementId,
+                req.user.student_id
+            ]
+        );
+
+        await connection.commit();
+    } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Achievement update rollback error:', rollbackError);
+            }
+        }
+        await removeAchievementPdf(req.file);
+        console.error('Achievement update error:', error);
+        return res.status(500).json({ message: 'Unable to update achievement' });
+    } finally {
+        if (connection) connection.release();
+    }
+
+    if (
+        previousCertificate &&
+        previousCertificate !== updatedCertificate &&
+        !(await removeStoredAchievementPdf(previousCertificate))
+    ) {
+        return res.status(500).json({
+            message: 'Achievement updated, but its previous certificate file could not be removed'
+        });
+    }
+
+    res.json({
+        message: 'Achievement updated successfully',
+        achievement_id: achievementId
+    });
+});
+
+router.delete('/achievements/:achievementId', async (req, res) => {
+    const achievementId = Number(req.params.achievementId);
+    if (!Number.isSafeInteger(achievementId) || achievementId < 1) {
+        return res.status(400).json({ message: 'A valid achievement ID is required' });
+    }
+
+    let connection;
+    let certificateFile = null;
+    try {
+        connection = await promiseDb.getConnection();
+        await connection.beginTransaction();
+
+        const [achievements] = await connection.query(
+            `SELECT certificate_file
+             FROM student_achievements
+             WHERE achievement_id = ? AND student_id = ?
+             FOR UPDATE`,
+            [achievementId, req.user.student_id]
+        );
+        if (!achievements.length) {
+            await connection.rollback();
+            return res.status(404).json({ message: 'Achievement not found' });
+        }
+
+        certificateFile = achievements[0].certificate_file;
+        const [result] = await connection.query(
+            `DELETE FROM student_achievements
+             WHERE achievement_id = ? AND student_id = ?`,
+            [achievementId, req.user.student_id]
+        );
+        if (!result.affectedRows) {
+            throw new Error('Achievement disappeared during deletion');
+        }
+
+        await connection.commit();
+    } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Achievement delete rollback error:', rollbackError);
+            }
+        }
+        console.error('Achievement delete error:', error);
+        return res.status(500).json({ message: 'Unable to delete achievement' });
+    } finally {
+        if (connection) connection.release();
+    }
+
+    if (!(await removeStoredAchievementPdf(certificateFile))) {
+        return res.status(500).json({
+            message: 'Achievement deleted, but its certificate file could not be removed'
+        });
+    }
+
+    res.json({ message: 'Achievement deleted successfully' });
 });
 
 router.get('/notices', async (req, res) => {

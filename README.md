@@ -21,6 +21,8 @@ The database deletions run in a transaction. If a database delete fails, the tra
 
 Deleting a subject permanently removes its timetable entries, assignments, faculty-subject links, student attendance, and marks in one transaction. Student records for other subjects are retained.
 
+Students can edit or delete only their own achievement entries. Replacing or removing a certificate also cleans up the previous PDF.
+
 ## Render, Railway, and Netlify deployment
 
 1. Provision a MySQL database. Import the existing `student_erp` schema and only the data you are authorized to deploy. Create a dedicated application user rather than using `root`.

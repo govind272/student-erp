@@ -67,6 +67,34 @@
     cursor: pointer;
 }
 
+.achievement-cancel,
+.achievement-action {
+    justify-self: start;
+    border: 1px solid #d5d9e0;
+    border-radius: 7px;
+    padding: 8px 12px;
+    background: white;
+    color: #1e3c72;
+    font: inherit;
+    cursor: pointer;
+}
+
+.achievement-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.achievement-action.achievement-delete {
+    color: #b42318;
+}
+
+.achievement-current-certificate {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .achievement-submit:disabled {
     cursor: wait;
     opacity: 0.65;

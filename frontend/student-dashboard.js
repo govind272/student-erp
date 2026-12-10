@@ -480,6 +480,24 @@ function renderAchievements(achievements) {
         description.textContent = achievement.description;
         article.append(title, details, description);
 
+        const actions = document.createElement('div');
+        actions.className = 'achievement-actions';
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'achievement-action';
+        editButton.textContent = 'Edit';
+        editButton.addEventListener('click', () => editStudentAchievement(achievement));
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'achievement-action achievement-delete';
+        deleteButton.textContent = 'Delete';
+        deleteButton.addEventListener(
+            'click',
+            () => deleteStudentAchievement(achievement.achievement_id)
+        );
+        actions.append(editButton, deleteButton);
+        article.appendChild(actions);
+
         if (achievement.certificate_link) {
             try {
                 const certificateUrl = new URL(achievement.certificate_link);
@@ -518,6 +536,61 @@ async function loadAchievements() {
     renderAchievements(achievements);
 }
 
+function resetAchievementForm() {
+    const form = document.getElementById('achievementForm');
+    delete form.dataset.achievementId;
+    form.reset();
+    document.getElementById('achievementSubmit').textContent = 'Add achievement';
+    document.getElementById('achievementCancel').hidden = true;
+    document.getElementById('achievementEditNote').hidden = true;
+    document.getElementById('removeCertificateField').hidden = true;
+}
+
+function editStudentAchievement(achievement) {
+    const form = document.getElementById('achievementForm');
+    form.dataset.achievementId = String(achievement.achievement_id);
+    form.elements.title.value = achievement.title || '';
+    form.elements.category.value = achievement.category || '';
+    form.elements.achievement_date.value = String(achievement.achievement_date || '').slice(0, 10);
+    form.elements.description.value = achievement.description || '';
+    form.elements.certificate_link.value = achievement.certificate_link || '';
+    form.elements.certificate.value = '';
+    form.elements.remove_certificate.checked = false;
+    document.getElementById('achievementSubmit').textContent = 'Save changes';
+    document.getElementById('achievementCancel').hidden = false;
+    document.getElementById('achievementEditNote').hidden = false;
+    document.getElementById('removeCertificateField').hidden = !achievement.has_certificate;
+    setAchievementStatus('Editing achievement. Save changes or cancel.', null);
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function deleteStudentAchievement(achievementId) {
+    if (!confirm('Permanently delete this achievement and its certificate PDF? This cannot be undone.')) {
+        return;
+    }
+
+    setAchievementStatus('Deleting achievement...', null);
+    try {
+        const data = await studentRequest(`/achievements/${achievementId}`, {
+            method: 'DELETE'
+        });
+        const form = document.getElementById('achievementForm');
+        if (form.dataset.achievementId === String(achievementId)) {
+            resetAchievementForm();
+        }
+        await loadAchievements();
+        setAchievementStatus(data.message || 'Achievement deleted successfully', 'success');
+    } catch (error) {
+        console.error('Achievement delete error:', error);
+        setAchievementStatus(error.message || 'Unable to delete achievement', 'error');
+    }
+}
+
+document.getElementById('achievementCancel').addEventListener('click', () => {
+    resetAchievementForm();
+    setAchievementStatus('Edit cancelled.', null);
+});
+
 document.getElementById('achievementForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -529,18 +602,25 @@ document.getElementById('achievementForm').addEventListener('submit', async (eve
     }
 
     const submitButton = document.getElementById('achievementSubmit');
+    const achievementId = event.currentTarget.dataset.achievementId;
     submitButton.disabled = true;
-    setAchievementStatus('Saving achievement...', null);
+    setAchievementStatus(
+        achievementId ? 'Saving achievement changes...' : 'Saving achievement...',
+        null
+    );
     try {
-        const data = await studentRequest('/achievements', {
-            method: 'POST',
-            body: new FormData(form)
-        });
-        form.reset();
+        const data = await studentRequest(
+            achievementId ? `/achievements/${achievementId}` : '/achievements',
+            {
+                method: achievementId ? 'PUT' : 'POST',
+                body: new FormData(form)
+            }
+        );
+        resetAchievementForm();
         setAchievementStatus(data.message, 'success');
         await loadAchievements();
     } catch (error) {
-        console.error('Achievement submission error:', error);
+        console.error('Achievement save error:', error);
         setAchievementStatus(error.message || 'Unable to save achievement', 'error');
     } finally {
         submitButton.disabled = false;
