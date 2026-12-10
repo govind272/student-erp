@@ -1,0 +1,88 @@
+.academic-dialog {
+    width: min(540px, calc(100% - 32px));
+    max-height: min(90vh, 760px);
+    margin: auto;
+    padding: 28px;
+    border: 0;
+    border-radius: 16px;
+    color: #23304b;
+    box-shadow: 0 24px 70px rgba(13, 31, 65, 0.24);
+}
+
+.academic-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.52);
+}
+
+.academic-dialog h2 {
+    margin-bottom: 20px;
+    color: #1e3c72;
+}
+
+.academic-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.academic-form-field {
+    display: grid;
+    gap: 6px;
+}
+
+.academic-form-field label {
+    font-weight: 600;
+}
+
+.academic-form-field input,
+.academic-form-field select {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 11px;
+    border: 1px solid #d5dce8;
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.academic-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.academic-form-actions button {
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.academic-form-cancel {
+    background: #edf1f7;
+    color: #344054;
+}
+
+.academic-form-submit {
+    background: #1e3c72;
+    color: #fff;
+}
+
+.academic-form-submit:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+@media (max-width: 520px) {
+    .academic-dialog {
+        padding: 22px;
+    }
+
+    .academic-form-grid {
+        grid-template-columns: 1fr;
+    }
+}

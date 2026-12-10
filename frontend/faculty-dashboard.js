@@ -95,7 +95,9 @@ function createFacultyChart(canvasId, stateId, config) {
 function normalizeDepartment(branch) {
     const department = String(branch || '').trim().toUpperCase();
     if (!department) return 'Unassigned';
-    return department === 'CSE' ? 'IT' : department;
+    if (department === 'CSE') return 'IT';
+    if (department === 'ECE') return 'CE';
+    return department;
 }
 
 function renderFacultyWeeklySchedule(timetable) {

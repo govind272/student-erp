@@ -4,6 +4,7 @@ const db = require('../config/db');
 const promiseDb = db.promise();
 const auth = require('../middleware/auth');
 const requireRole = require('../middleware/requireRole');
+const { canonicalBranchSql } = require('../utils/academic');
 
 router.use(auth, requireRole('faculty'));
 
@@ -39,8 +40,10 @@ async function hasEnrolledStudent(facultyId, subjectId, studentId) {
          FROM students s
          JOIN users u ON u.user_id = s.user_id
          JOIN subjects sub
-           ON LOWER(sub.branch) = LOWER(s.branch)
-          AND sub.semester = s.semester
+           ON ${canonicalBranchSql('sub.branch')} =
+              ${canonicalBranchSql('s.branch')}
+          AND CAST(sub.semester AS UNSIGNED) =
+              CAST(s.semester AS UNSIGNED)
          JOIN faculty_subject fs ON fs.subject_id = sub.subject_id
          WHERE fs.faculty_id = ?
            AND sub.subject_id = ?
@@ -55,7 +58,8 @@ async function hasEnrolledStudent(facultyId, subjectId, studentId) {
 router.get('/subjects', async (req, res) => {
     try {
         const [subjects] = await promiseDb.query(
-            `SELECT s.subject_id, s.subject_code, s.subject_name, s.branch, s.semester
+            `SELECT s.subject_id, s.subject_code, s.subject_name,
+                    ${canonicalBranchSql('s.branch')} AS branch, s.semester
              FROM faculty_subject fs
              JOIN subjects s ON s.subject_id = fs.subject_id
              WHERE fs.faculty_id = ?
@@ -87,7 +91,8 @@ router.get('/notices', async (req, res) => {
 router.get('/timetable', async (req, res) => {
     try {
         const [timetable] = await promiseDb.query(
-            `SELECT t.timetable_id, t.branch, t.year, t.day_of_week,
+            `SELECT t.timetable_id, ${canonicalBranchSql('t.branch')} AS branch,
+                    t.year, t.day_of_week,
                     t.start_time, t.end_time, t.room_no,
                     s.subject_code, s.subject_name
              FROM timetable t
@@ -133,8 +138,10 @@ router.get('/subjects/:subjectId/students', async (req, res) => {
              FROM students s
              JOIN users u ON u.user_id = s.user_id
              JOIN subjects sub
-                ON LOWER(sub.branch) = LOWER(s.branch)
-                AND sub.semester = s.semester
+                ON ${canonicalBranchSql('sub.branch')} =
+                   ${canonicalBranchSql('s.branch')}
+                AND CAST(sub.semester AS UNSIGNED) =
+                    CAST(s.semester AS UNSIGNED)
              LEFT JOIN attendance a
                 ON a.student_id = s.student_id
                 AND a.subject_id = sub.subject_id

@@ -5,6 +5,7 @@ const db = require('../config/db');
 const auth = require('../middleware/auth');
 const requireRole = require('../middleware/requireRole');
 const { uploadDirectory } = require('../middleware/achievementUpload');
+const { canonicalBranchSql } = require('../utils/academic');
 
 const router = express.Router();
 const promiseDb = db.promise();
@@ -22,7 +23,8 @@ router.get('/', requireRole('admin', 'faculty'), async (req, res) => {
                     a.description, a.certificate_link,
                     a.certificate_file IS NOT NULL AS has_certificate,
                     a.created_at, s.student_id, s.name AS student_name,
-                    s.enrollment_no, s.branch, s.semester
+                    s.enrollment_no, ${canonicalBranchSql('s.branch')} AS branch,
+                    s.semester
              FROM student_achievements a
              JOIN students s ON s.student_id = a.student_id
              ORDER BY a.achievement_date DESC, a.achievement_id DESC`

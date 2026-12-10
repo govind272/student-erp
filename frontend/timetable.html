@@ -102,17 +102,8 @@
 
                 <!-- Branch -->
 
-                <select id="branchSelect">
-
-                    <option value="">
-                        Select Branch
-                    </option>
-
-                    <option value="IT">IT</option>
-                    <option value="CSE">CSE</option>
-                    <option value="ECE">ECE</option>
-                    <option value="ME">ME</option>
-
+                <select id="branchSelect" data-academic-options="branches" required>
+                    <option value="">Select Branch</option>
                 </select>
 
 
@@ -201,15 +192,8 @@
 
                 <!-- Branch Filter -->
 
-                <select id="filterBranch">
-
+                <select id="filterBranch" data-academic-options="branches">
                     <option value="">All Branches</option>
-
-                    <option value="IT">IT</option>
-                    <option value="CSE">CSE</option>
-                    <option value="ECE">ECE</option>
-                    <option value="ME">ME</option>
-
                 </select>
 
 
@@ -282,6 +266,7 @@
     </main>
 
 
+    <script src="academic-options.js"></script>
     <script src="api-config.js"></script>
     <script src="api.js"></script>
     <script src="timetable.js"></script>

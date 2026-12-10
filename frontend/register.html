@@ -43,13 +43,17 @@
                 </div>
 
                 <div class="input-group">
-                    <label>Branch</label>
-                    <input type="text" id="branch" placeholder="Example: CSE" required>
+                    <label for="branch">Branch</label>
+                    <select id="branch" data-academic-options="branches" required>
+                        <option value="">Select branch</option>
+                    </select>
                 </div>
 
                 <div class="input-group">
-                    <label>Semester</label>
-                    <input type="number" id="semester" placeholder="Enter semester" required>
+                    <label for="semester">Semester</label>
+                    <select id="semester" data-academic-options="semesters" required>
+                        <option value="">Select semester</option>
+                    </select>
                 </div>
 
                 <div class="input-group">
@@ -75,6 +79,7 @@
 
     </div>
 
+    <script src="academic-options.js"></script>
     <script src="api-config.js"></script>
     <script src="register.js"></script>
     <script src="erp-ui.js"></script>

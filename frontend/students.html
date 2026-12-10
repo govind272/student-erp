@@ -7,6 +7,7 @@
     <title>Students - Student ERP</title>
 
     <link rel="stylesheet" href="students.css">
+    <link rel="stylesheet" href="academic-forms.css">
     <link rel="stylesheet" href="erp-ui.css">
 </head>
 
@@ -108,6 +109,46 @@
         </div>
 
     </main>
+<dialog id="studentFormDialog" class="academic-dialog" aria-labelledby="studentFormTitle">
+    <form id="studentForm">
+        <h2 id="studentFormTitle">Add Student</h2>
+        <div class="academic-form-grid">
+            <div class="academic-form-field">
+                <label for="studentName">Full name</label>
+                <input id="studentName" name="name" type="text" required>
+            </div>
+            <div class="academic-form-field">
+                <label for="studentEnrollment">Enrollment number</label>
+                <input id="studentEnrollment" name="enrollment_no" type="text" required>
+            </div>
+            <div class="academic-form-field">
+                <label for="studentEmail">Email</label>
+                <input id="studentEmail" name="email" type="email" required>
+            </div>
+            <div class="academic-form-field">
+                <label for="studentPhone">Phone</label>
+                <input id="studentPhone" name="phone" type="text" required>
+            </div>
+            <div class="academic-form-field">
+                <label for="studentBranch">Branch</label>
+                <select id="studentBranch" name="branch" data-academic-options="branches" required>
+                    <option value="">Select branch</option>
+                </select>
+            </div>
+            <div class="academic-form-field">
+                <label for="studentSemester">Semester</label>
+                <select id="studentSemester" name="semester" data-academic-options="semesters" required>
+                    <option value="">Select semester</option>
+                </select>
+            </div>
+        </div>
+        <div class="academic-form-actions">
+            <button class="academic-form-cancel" id="cancelStudentForm" type="button">Cancel</button>
+            <button class="academic-form-submit" id="submitStudentForm" type="submit">Save Student</button>
+        </div>
+    </form>
+</dialog>
+<script src="academic-options.js"></script>
 <script src="api-config.js"></script>
 <script src="api.js"></script>
 <script src="students.js"></script>

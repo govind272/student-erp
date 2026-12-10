@@ -3,6 +3,9 @@ const db = require('../config/db');
 const auth = require('../middleware/auth');
 const requireRole = require('../middleware/requireRole');
 const {
+    canonicalBranchSql
+} = require('../utils/academic');
+const {
     receiveAchievementPdf,
     isPdfFile,
     removeAchievementPdf
@@ -67,6 +70,33 @@ router.get('/profile', async (req, res) => {
     } catch (error) {
         console.error('Student profile error:', error);
         res.status(500).json({ message: 'Unable to load student profile' });
+    }
+});
+
+router.get('/subjects', async (req, res) => {
+    try {
+        const [subjects] = await promiseDb.query(
+            `SELECT sub.subject_id, sub.subject_code, sub.subject_name,
+                    ${canonicalBranchSql('sub.branch')} AS branch,
+                    sub.semester, sub.credits
+             FROM students student
+             JOIN users account
+               ON account.user_id = student.user_id
+              AND account.status = 'approved'
+             JOIN subjects sub
+               ON ${canonicalBranchSql('sub.branch')} =
+                  ${canonicalBranchSql('student.branch')}
+              AND CAST(sub.semester AS UNSIGNED) =
+                  CAST(student.semester AS UNSIGNED)
+             WHERE student.student_id = ?
+               AND student.user_id = ?
+             ORDER BY sub.subject_code, sub.subject_name`,
+            [req.user.student_id, req.user.user_id]
+        );
+        res.json(subjects);
+    } catch (error) {
+        console.error('Student subjects error:', error);
+        res.status(500).json({ message: 'Unable to load your subjects' });
     }
 });
 
@@ -211,8 +241,10 @@ router.get('/assignments', async (req, res) => {
              FROM assignments a
              JOIN subjects s ON s.subject_id = a.subject_id
              JOIN students student
-               ON LOWER(student.branch) = LOWER(s.branch)
-              AND student.semester = s.semester
+               ON ${canonicalBranchSql('student.branch')} =
+                  ${canonicalBranchSql('s.branch')}
+              AND CAST(student.semester AS UNSIGNED) =
+                  CAST(s.semester AS UNSIGNED)
              WHERE student.student_id = ?
              ORDER BY a.due_date, a.assignment_id DESC`,
             [req.user.student_id]

@@ -8,6 +8,7 @@
     <title>Subjects Management - Student ERP</title>
 
     <link rel="stylesheet" href="subjects.css">
+    <link rel="stylesheet" href="academic-forms.css">
     <link rel="stylesheet" href="erp-ui.css">
 </head>
 
@@ -110,7 +111,42 @@
 
     </main>
 
-
+<dialog id="subjectFormDialog" class="academic-dialog" aria-labelledby="subjectFormTitle">
+    <form id="subjectForm">
+        <h2 id="subjectFormTitle">Add Subject</h2>
+        <div class="academic-form-grid">
+            <div class="academic-form-field">
+                <label for="subjectCode">Subject code</label>
+                <input id="subjectCode" name="subject_code" type="text" required>
+            </div>
+            <div class="academic-form-field">
+                <label for="subjectName">Subject name</label>
+                <input id="subjectName" name="subject_name" type="text" required>
+            </div>
+            <div class="academic-form-field">
+                <label for="subjectBranch">Branch</label>
+                <select id="subjectBranch" name="branch" data-academic-options="branches" required>
+                    <option value="">Select branch</option>
+                </select>
+            </div>
+            <div class="academic-form-field">
+                <label for="subjectSemester">Semester</label>
+                <select id="subjectSemester" name="semester" data-academic-options="semesters" required>
+                    <option value="">Select semester</option>
+                </select>
+            </div>
+            <div class="academic-form-field">
+                <label for="subjectCredits">Credits</label>
+                <input id="subjectCredits" name="credits" type="number" min="0.5" step="0.5" required>
+            </div>
+        </div>
+        <div class="academic-form-actions">
+            <button class="academic-form-cancel" id="cancelSubjectForm" type="button">Cancel</button>
+            <button class="academic-form-submit" id="submitSubjectForm" type="submit">Save Subject</button>
+        </div>
+    </form>
+</dialog>
+    <script src="academic-options.js"></script>
     <script src="api-config.js"></script>
     <script src="api.js"></script>
     <script src="subjects.js"></script>

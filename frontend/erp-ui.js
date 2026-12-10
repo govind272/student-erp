@@ -45,6 +45,7 @@
         student: [
             ['🏠', 'Student home', 'student-dashboard.html'],
             ['👤', 'My profile', 'student-dashboard.html#profile'],
+            ['📚', 'My subjects', 'student-dashboard.html#subjects'],
             ['📅', 'Attendance', 'student-dashboard.html#attendance'],
             ['📊', 'Marks & results', 'student-dashboard.html#results'],
             ['📌', 'Assignments', 'student-dashboard.html#assignments'],

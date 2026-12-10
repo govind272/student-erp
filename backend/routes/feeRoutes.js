@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require("../config/db");
 const auth = require("../middleware/auth");
 const requireRole = require("../middleware/requireRole");
+const { canonicalBranchSql } = require("../utils/academic");
 
 router.use(auth, requireRole("admin"));
 
@@ -17,7 +18,7 @@ router.get("/", (req, res) => {
             fees.*,
             students.name,
             students.enrollment_no,
-            students.branch,
+            ${canonicalBranchSql("students.branch")} AS branch,
             students.year
         FROM fees
         JOIN students 

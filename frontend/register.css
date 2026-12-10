@@ -50,16 +50,19 @@ body {
     color: #333;
 }
 
-.input-group input {
+.input-group input,
+.input-group select {
     width: 100%;
     padding: 12px;
     border: 1px solid #ddd;
     border-radius: 8px;
     outline: none;
     font-size: 15px;
+    background: #fff;
 }
 
-.input-group input:focus {
+.input-group input:focus,
+.input-group select:focus {
     border-color: #2a5298;
 }
 

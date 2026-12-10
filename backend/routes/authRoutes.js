@@ -2,6 +2,7 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const { hashPassword, verifyPassword } = require('../utils/passwords');
+const { canonicalBranchSql } = require('../utils/academic');
 require('dotenv').config();
 
 const router = express.Router();
@@ -60,7 +61,8 @@ router.post('/login', async (req, res) => {
         let student = null;
         if (user.role === 'student') {
             const [students] = await promiseDb.query(
-                `SELECT student_id, name, enrollment_no, branch, semester
+                `SELECT student_id, name, enrollment_no,
+                        ${canonicalBranchSql('branch')} AS branch, semester
                  FROM students
                  WHERE user_id = ?
                  LIMIT 1`,

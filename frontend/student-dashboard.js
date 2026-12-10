@@ -48,10 +48,17 @@ function setEmptyRow(table, columnCount, message) {
     table.replaceChildren(row);
 }
 
-function renderList(container, items, titleKey, bodyKey, detailFormatter) {
+function renderList(
+    container,
+    items,
+    titleKey,
+    bodyKey,
+    detailFormatter,
+    emptyMessage = 'Nothing to show yet.'
+) {
     container.replaceChildren();
     if (items.length === 0) {
-        container.textContent = 'Nothing to show yet.';
+        container.textContent = emptyMessage;
         container.className = 'student-list empty-state';
         return;
     }
@@ -82,7 +89,9 @@ function renderList(container, items, titleKey, bodyKey, detailFormatter) {
 function normalizeStudentDepartment(branch) {
     const department = String(branch || '').trim().toUpperCase();
     if (!department) return 'Student';
-    return department === 'CSE' ? 'IT' : department;
+    if (department === 'CSE') return 'IT';
+    if (department === 'ECE') return 'CE';
+    return department;
 }
 
 function updateStudentDate() {
@@ -374,6 +383,20 @@ async function loadAssignments() {
     );
 }
 
+async function loadSubjects() {
+    const subjects = await studentRequest('/subjects');
+    renderList(
+        document.getElementById('studentSubjectsList'),
+        subjects,
+        'subject_name',
+        'subject_code',
+        (subject) => `${normalizeStudentDepartment(subject.branch)} · Semester ${
+            subject.semester
+        } · ${subject.credits} credits`,
+        'Abhi subjects assign nahi hue.'
+    );
+}
+
 async function loadAttendance() {
     const attendance = await studentRequest('/attendance');
     const table = document.getElementById('attendanceTable');
@@ -539,6 +562,7 @@ const dashboardTasks = [
     [loadProfile, document.getElementById('profileDetails')],
     [loadAchievements, document.getElementById('achievementsList')],
     [loadNotices, document.getElementById('noticesList')],
+    [loadSubjects, document.getElementById('studentSubjectsList')],
     [loadAssignments, document.getElementById('assignmentsList')],
     [loadAttendance, document.getElementById('attendanceTable')],
     [loadResults, document.getElementById('resultsTable')]

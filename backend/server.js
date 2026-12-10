@@ -25,6 +25,12 @@ const {
     generateTemporaryPassword,
     hashPassword
 } = require("./utils/passwords");
+const {
+    canonicalBranchSql,
+    isValidBranch,
+    normalizeBranch,
+    normalizeSemester
+} = require("./utils/academic");
 const app = express();
 const promiseDb = db.promise();
 
@@ -82,20 +88,24 @@ app.post("/register", async (req, res) => {
         semester,
         username,
         password
-    } = req.body;
+    } = req.body || {};
+    const normalizedSemester = normalizeSemester(semester);
 
     if (
         typeof name !== "string" || !name.trim() ||
         typeof enrollment_no !== "string" || !enrollment_no.trim() ||
         typeof email !== "string" || !email.trim() ||
         typeof phone !== "string" || !phone.trim() ||
-        typeof branch !== "string" || !branch.trim() ||
-        !Number.isInteger(Number(semester)) || Number(semester) < 1 ||
         typeof username !== "string" || !username.trim() ||
         typeof password !== "string" || !password
     ) {
         return res.status(400).json({
             message: "All fields are required"
+        });
+    }
+    if (!isValidBranch(branch) || normalizedSemester === null) {
+        return res.status(400).json({
+            message: "Choose a valid branch (IT, EE, or CE) and semester (1-8)"
         });
     }
 
@@ -133,8 +143,8 @@ app.post("/register", async (req, res) => {
                 name.trim(),
                 email.trim(),
                 phone.trim(),
-                branch.trim(),
-                Number(semester)
+                normalizeBranch(branch),
+                normalizedSemester
             ]
         );
 
@@ -156,7 +166,7 @@ app.get("/pending-students", auth, requireRole("admin"), (req, res) => {
             s.enrollment_no,
             s.email,
             s.phone,
-            s.branch,
+            ${canonicalBranchSql("s.branch")} AS branch,
             s.year,
             s.semester,
             u.user_id,
@@ -283,7 +293,7 @@ app.put("/reject-student/:userId", auth, requireRole("admin"), (req, res) => {
             s.enrollment_no,
             s.email,
             s.phone,
-            s.branch,
+            ${canonicalBranchSql("s.branch")} AS branch,
             s.semester,
             u.username
         FROM students s

@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require("../config/db");
 const auth = require("../middleware/auth");
 const requireRole = require("../middleware/requireRole");
+const { canonicalBranchSql } = require("../utils/academic");
 
 router.use(auth, requireRole("admin"));
 
@@ -55,10 +56,10 @@ router.get("/analytics", async (req, res) => {
             facultyRegistrationRows, enrollmentTrendRows] =
             await Promise.all([
                 db.promise().query(`
-                    SELECT COALESCE(NULLIF(TRIM(branch), ''), 'Unassigned') AS branch,
+                    SELECT COALESCE(NULLIF(${canonicalBranchSql("branch")}, ''), 'Unassigned') AS branch,
                            COUNT(*) AS students
                     FROM students
-                    GROUP BY COALESCE(NULLIF(TRIM(branch), ''), 'Unassigned')
+                    GROUP BY COALESCE(NULLIF(${canonicalBranchSql("branch")}, ''), 'Unassigned')
                     ORDER BY branch
                 `).then(([rows]) => rows),
                 db.promise().query(`
@@ -88,7 +89,7 @@ router.get("/analytics", async (req, res) => {
                 db.promise().query(`
                     SELECT s.name,
                            s.enrollment_no AS enrollmentNo,
-                           s.branch,
+                           ${canonicalBranchSql("s.branch")} AS branch,
                            s.\`year\` AS year,
                            s.semester,
                            u.created_at AS registrationDate,

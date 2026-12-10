@@ -4,6 +4,7 @@ const db = require('../config/db');
 const promiseDb = db.promise();
 const auth = require('../middleware/auth');
 const requireRole = require('../middleware/requireRole');
+const { canonicalBranchSql } = require('../utils/academic');
 
 // GET /api/faculty-dashboard/stats
 router.get('/stats', auth, requireRole('faculty'), async (req, res) => {
@@ -27,8 +28,10 @@ router.get('/stats', auth, requireRole('faculty'), async (req, res) => {
                     FROM subjects sub
                     JOIN faculty_subject fs ON fs.subject_id = sub.subject_id
                     WHERE fs.faculty_id = ?
-                      AND LOWER(sub.branch) = LOWER(s.branch)
-                      AND sub.semester = s.semester
+                      AND ${canonicalBranchSql('sub.branch')} =
+                          ${canonicalBranchSql('s.branch')}
+                      AND CAST(sub.semester AS UNSIGNED) =
+                          CAST(s.semester AS UNSIGNED)
                )`,
             [facultyId]
         );
@@ -49,8 +52,10 @@ router.get('/stats', auth, requireRole('faculty'), async (req, res) => {
              FROM faculty_subject fs
              JOIN subjects sub ON sub.subject_id = fs.subject_id
              JOIN students s
-                ON LOWER(s.branch) = LOWER(sub.branch)
-                AND s.semester = sub.semester
+                ON ${canonicalBranchSql('s.branch')} =
+                   ${canonicalBranchSql('sub.branch')}
+                AND CAST(s.semester AS UNSIGNED) =
+                    CAST(sub.semester AS UNSIGNED)
              JOIN users u ON u.user_id = s.user_id
              LEFT JOIN attendance a
                 ON a.subject_id = sub.subject_id

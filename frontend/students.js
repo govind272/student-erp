@@ -1,5 +1,7 @@
 const studentTable = document.querySelector('tbody');
 const searchInput = document.getElementById('studentSearch');
+const studentDialog = document.getElementById('studentFormDialog');
+const studentForm = document.getElementById('studentForm');
 let students = [];
 
 function appendCell(row, value) {
@@ -64,26 +66,21 @@ function renderStudents() {
 async function loadStudents() {
     try {
         const response = await apiFetch('/students/approved');
-        if (!response.ok) {
-            throw new Error(`Unable to load students (${response.status})`);
-        }
+        if (!response.ok) throw new Error(`Unable to load students (${response.status})`);
         students = await response.json();
         renderStudents();
     } catch (error) {
         console.error('Student load error:', error);
-        studentTable.textContent = error.message;
+        studentTable.textContent = error.message || 'Unable to load students.';
     }
 }
 
 async function deleteStudent(id) {
     if (!confirm('Are you sure you want to delete this student?')) return;
-
     try {
         const response = await apiFetch(`/students/${id}`, { method: 'DELETE' });
         const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.message || 'Student deletion failed');
-        }
+        if (!response.ok) throw new Error(data.message || 'Student deletion failed');
         alert(data.message || 'Student deleted successfully');
         await loadStudents();
     } catch (error) {
@@ -92,88 +89,85 @@ async function deleteStudent(id) {
     }
 }
 
-async function editStudent(id) {
+function openStudentForm(student) {
+    studentForm.reset();
+    document.getElementById('studentFormTitle').textContent =
+        student ? 'Edit Student' : 'Add Student';
+    document.getElementById('submitStudentForm').textContent =
+        student ? 'Save Changes' : 'Create Student';
+    studentForm.dataset.studentId = student ? String(student.student_id) : '';
+
+    if (student) {
+        studentForm.elements.name.value = student.name || '';
+        studentForm.elements.enrollment_no.value = student.enrollment_no || '';
+        studentForm.elements.email.value = student.email || '';
+        studentForm.elements.phone.value = student.phone || '';
+        studentForm.elements.branch.value = student.branch || '';
+        studentForm.elements.semester.value = String(student.semester || '');
+    }
+    studentDialog.showModal();
+}
+
+function addStudent() {
+    openStudentForm(null);
+}
+
+function editStudent(id) {
     const student = students.find((item) => Number(item.student_id) === Number(id));
     if (!student) {
         alert('Student not found.');
         return;
     }
-
-    const fields = ['name', 'enrollment_no', 'email', 'phone', 'branch', 'semester'];
-    const labels = ['name', 'enrollment number', 'email', 'phone number', 'branch', 'semester'];
-    const studentData = {};
-    for (let index = 0; index < fields.length; index += 1) {
-        const value = prompt(`Enter student ${labels[index]}:`, student[fields[index]]);
-        if (value === null) return;
-        if (!value.trim()) {
-            alert(`${labels[index]} is required.`);
-            return;
-        }
-        studentData[fields[index]] = value.trim();
-    }
-    studentData.semester = Number(studentData.semester);
-
-    try {
-        const response = await apiFetch(`/students/${id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(studentData)
-        });
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.message || 'Student update failed');
-        }
-        alert(data.message || 'Student updated successfully');
-        await loadStudents();
-    } catch (error) {
-        console.error('Student update error:', error);
-        alert(error.message || 'Unable to update student');
-    }
+    openStudentForm(student);
 }
 
-async function addStudent() {
-    const fields = [
-        ['name', 'student name'],
-        ['enrollment_no', 'enrollment number'],
-        ['email', 'email'],
-        ['phone', 'phone number'],
-        ['branch', 'branch'],
-        ['semester', 'semester']
-    ];
-    const studentData = {};
-    for (const [field, label] of fields) {
-        const value = prompt(`Enter ${label}:`);
-        if (value === null) return;
-        if (!value.trim()) {
-            alert(`${label} is required.`);
-            return;
-        }
-        studentData[field] = value.trim();
-    }
-    studentData.semester = Number(studentData.semester);
+studentForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!studentForm.reportValidity()) return;
+
+    const submitButton = document.getElementById('submitStudentForm');
+    submitButton.disabled = true;
+    const studentId = studentForm.dataset.studentId;
+    const studentData = {
+        name: studentForm.elements.name.value.trim(),
+        enrollment_no: studentForm.elements.enrollment_no.value.trim(),
+        email: studentForm.elements.email.value.trim(),
+        phone: studentForm.elements.phone.value.trim(),
+        branch: studentForm.elements.branch.value,
+        semester: Number(studentForm.elements.semester.value)
+    };
 
     try {
-        const response = await apiFetch('/students', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(studentData)
-        });
+        const response = await apiFetch(
+            studentId ? `/students/${studentId}` : '/students',
+            {
+                method: studentId ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(studentData)
+            }
+        );
         const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.message || 'Student creation failed');
-        }
+        if (!response.ok) throw new Error(data.message || 'Student save failed');
+
+        studentDialog.close();
         const accountDetails = data.temporaryPassword
             ? `\nUsername: ${data.username || studentData.enrollment_no}` +
                 `\nTemporary password: ${data.temporaryPassword}` +
                 '\nSave these credentials now; the password will not be shown again.'
             : '';
-        alert(`${data.message || 'Student added successfully'}${accountDetails}`);
+        alert(`${data.message || 'Student saved successfully'}${accountDetails}`);
         await loadStudents();
     } catch (error) {
-        console.error('Student create error:', error);
-        alert(error.message || 'Unable to add student');
+        console.error('Student save error:', error);
+        alert(error.message || 'Unable to save student');
+    } finally {
+        submitButton.disabled = false;
     }
-}
+});
+
+document.getElementById('cancelStudentForm').addEventListener('click', () => {
+    studentDialog.close();
+});
 
 searchInput.addEventListener('input', renderStudents);
 loadStudents();

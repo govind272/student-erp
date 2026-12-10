@@ -3,6 +3,11 @@ const router = express.Router();
 const db = require("../config/db");
 const auth = require("../middleware/auth");
 const requireRole = require("../middleware/requireRole");
+const {
+    canonicalBranchSql,
+    isValidBranch,
+    normalizeBranch
+} = require("../utils/academic");
 
 router.use(auth, requireRole("admin"));
 
@@ -16,7 +21,7 @@ router.get("/", (req, res) => {
         SELECT
             t.timetable_id,
             t.subject_id,
-            t.branch,
+            ${canonicalBranchSql("t.branch")} AS branch,
             t.year,
             s.subject_code,
             s.subject_name,
@@ -70,7 +75,13 @@ router.post("/", (req, res) => {
         start_time,
         end_time,
         room_no
-    } = req.body;
+    } = req.body || {};
+
+    if (!isValidBranch(branch)) {
+        return res.status(400).json({
+            message: "Choose a valid branch (IT, EE, or CE)"
+        });
+    }
 
 
     const sql = `
@@ -92,7 +103,7 @@ router.post("/", (req, res) => {
         sql,
         [
             subject_id,
-            branch,
+            normalizeBranch(branch),
             year,
             day_of_week,
             start_time,

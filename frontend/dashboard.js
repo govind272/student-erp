@@ -33,7 +33,9 @@ function displayCount(value) {
 function displayDepartment(value) {
     const department = String(value || '').trim().toUpperCase();
     if (!department) return 'Unassigned';
-    return department === 'CSE' ? 'IT' : department;
+    if (department === 'CSE') return 'IT';
+    if (department === 'ECE') return 'CE';
+    return department;
 }
 
 function formatDate(value, options = { dateStyle: 'medium' }) {

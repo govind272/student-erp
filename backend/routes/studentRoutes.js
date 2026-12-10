@@ -12,6 +12,12 @@ const {
     uploadDirectory,
     removeAchievementPdf
 } = require("../middleware/achievementUpload");
+const {
+    canonicalBranchSql,
+    isValidBranch,
+    normalizeBranch,
+    normalizeSemester
+} = require("../utils/academic");
 const promiseDb = db.promise();
 
 router.use(auth, requireRole("admin"));
@@ -19,7 +25,11 @@ router.use(auth, requireRole("admin"));
 // GET ALL STUDENTS
 router.get("/", (req, res) => {
 
-    const sql = "SELECT * FROM students";
+    const sql = `
+        SELECT student_id, user_id, enrollment_no, name, email, phone,
+               ${canonicalBranchSql("branch")} AS branch, semester, year
+        FROM students
+    `;
 
     db.query(sql, (err, result) => {
 
@@ -44,7 +54,7 @@ router.get("/approved", (req, res) => {
             s.enrollment_no,
             s.email,
             s.phone,
-            s.branch,
+            ${canonicalBranchSql("s.branch")} AS branch,
             s.semester,
             u.username
         FROM students s
@@ -75,7 +85,14 @@ router.post("/", async (req, res) => {
         phone,
         branch,
         semester
-    } = req.body;
+    } = req.body || {};
+    const normalizedSemester = normalizeSemester(semester);
+
+    if (!isValidBranch(branch) || normalizedSemester === null) {
+        return res.status(400).json({
+            message: "Choose a valid branch (IT, EE, or CE) and semester (1-8)"
+        });
+    }
 
     const temporaryPassword = generateTemporaryPassword();
     let passwordHash;
@@ -114,8 +131,8 @@ router.post("/", async (req, res) => {
                 enrollment_no,
                 email,
                 phone,
-                branch,
-                semester
+                normalizeBranch(branch),
+                normalizedSemester
             ],
             (err) => {
 
@@ -150,7 +167,14 @@ router.put("/:id", (req, res) => {
         phone,
         branch,
         semester
-    } = req.body;
+    } = req.body || {};
+    const normalizedSemester = normalizeSemester(semester);
+
+    if (!isValidBranch(branch) || normalizedSemester === null) {
+        return res.status(400).json({
+            message: "Choose a valid branch (IT, EE, or CE) and semester (1-8)"
+        });
+    }
 
     const sql = `
         UPDATE students
@@ -171,8 +195,8 @@ router.put("/:id", (req, res) => {
             enrollment_no,
             email,
             phone,
-            branch,
-            semester,
+            normalizeBranch(branch),
+            normalizedSemester,
             id
         ],
         (err) => {

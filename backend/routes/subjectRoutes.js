@@ -3,6 +3,12 @@ const router = express.Router();
 const db = require("../config/db");
 const auth = require("../middleware/auth");
 const requireRole = require("../middleware/requireRole");
+const {
+    canonicalBranchSql,
+    isValidBranch,
+    normalizeBranch,
+    normalizeSemester
+} = require("../utils/academic");
 
 router.use(auth, requireRole("admin"));
 
@@ -11,7 +17,13 @@ router.use(auth, requireRole("admin"));
 // ===============================
 router.get("/", (req, res) => {
 
-    const sql = "SELECT * FROM subjects";
+    const sql = `
+        SELECT subject_id, subject_code, subject_name,
+               ${canonicalBranchSql("branch")} AS branch,
+               semester, credits
+        FROM subjects
+        ORDER BY branch, semester, subject_code
+    `;
 
     db.query(sql, (err, result) => {
 
@@ -38,7 +50,24 @@ router.post("/", (req, res) => {
         branch,
         semester,
         credits
-    } = req.body;
+    } = req.body || {};
+    const normalizedSemester = normalizeSemester(semester);
+
+    if (!isValidBranch(branch) || normalizedSemester === null) {
+        return res.status(400).json({
+            message: "Choose a valid branch (IT, EE, or CE) and semester (1-8)"
+        });
+    }
+
+    if (
+        typeof subject_code !== "string" || !subject_code.trim() ||
+        typeof subject_name !== "string" || !subject_name.trim() ||
+        !Number.isFinite(Number(credits)) || Number(credits) <= 0
+    ) {
+        return res.status(400).json({
+            message: "Enter a subject code, subject name, and valid credits"
+        });
+    }
 
     const sql = `
         INSERT INTO subjects
@@ -49,11 +78,11 @@ router.post("/", (req, res) => {
     db.query(
         sql,
         [
-            subject_code,
-            subject_name,
-            branch,
-            semester,
-            credits
+            subject_code.trim(),
+            subject_name.trim(),
+            normalizeBranch(branch),
+            normalizedSemester,
+            Number(credits)
         ],
         (err, result) => {
 
@@ -85,7 +114,24 @@ router.put("/:id", (req, res) => {
         branch,
         semester,
         credits
-    } = req.body;
+    } = req.body || {};
+    const normalizedSemester = normalizeSemester(semester);
+
+    if (!isValidBranch(branch) || normalizedSemester === null) {
+        return res.status(400).json({
+            message: "Choose a valid branch (IT, EE, or CE) and semester (1-8)"
+        });
+    }
+
+    if (
+        typeof subject_code !== "string" || !subject_code.trim() ||
+        typeof subject_name !== "string" || !subject_name.trim() ||
+        !Number.isFinite(Number(credits)) || Number(credits) <= 0
+    ) {
+        return res.status(400).json({
+            message: "Enter a subject code, subject name, and valid credits"
+        });
+    }
 
     const sql = `
         UPDATE subjects
@@ -101,11 +147,11 @@ router.put("/:id", (req, res) => {
     db.query(
         sql,
         [
-            subject_code,
-            subject_name,
-            branch,
-            semester,
-            credits,
+            subject_code.trim(),
+            subject_name.trim(),
+            normalizeBranch(branch),
+            normalizedSemester,
+            Number(credits),
             id
         ],
         (err) => {
