@@ -61,9 +61,15 @@ router.get('/stats', auth, requireRole('faculty'), async (req, res) => {
                 ON a.subject_id = sub.subject_id
                 AND a.student_id = s.student_id
                 AND a.faculty_id = fs.faculty_id
+             LEFT JOIN attendance_sessions ats
+                ON ats.subject_id = sub.subject_id
+             LEFT JOIN attendance_session_records asr
+                ON asr.attendance_session_id = ats.attendance_session_id
+                AND asr.student_id = s.student_id
              WHERE fs.faculty_id = ?
                AND u.status = 'approved'
-               AND a.attendance_id IS NULL`,
+               AND a.attendance_id IS NULL
+               AND asr.student_id IS NULL`,
             [facultyId]
         );
 

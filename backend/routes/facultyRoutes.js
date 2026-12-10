@@ -217,7 +217,13 @@ router.delete("/:id", async (req, res) => {
             hasFacultyAccount = accounts.length > 0;
         }
 
-        for (const table of ['assignments', 'attendance', 'marks', 'faculty_subject']) {
+        for (const table of [
+            'assignments',
+            'attendance',
+            'attendance_sessions',
+            'marks',
+            'faculty_subject'
+        ]) {
             await connection.query(
                 `DELETE FROM ${table} WHERE faculty_id = ?`,
                 [facultyId]

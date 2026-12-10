@@ -129,6 +129,7 @@ test('subject deletion transaction removes every linked subject record before th
     assert.deepEqual(deletedTables(), [
         'assignments',
         'attendance',
+        'attendance_sessions',
         'marks',
         'timetable',
         'faculty_subject',

@@ -73,13 +73,15 @@
         </section>
 
         <section class="academic-panel" id="attendance">
-            <h2>Attendance Totals</h2>
-            <p class="panel-help">Record cumulative class totals for each student in your assigned subject.</p>
+            <h2>Live Attendance</h2>
+            <p class="panel-help">Select a past or current date, then mark every approved student in your assigned subject as present or absent. You can reopen and update a saved date.</p>
             <div class="toolbar">
                 <label for="attendanceSubjectSelect">Subject</label>
                 <select id="attendanceSubjectSelect" data-subject-select>
                     <option value="">Select a subject</option>
                 </select>
+                <label for="attendanceDate">Date</label>
+                <input type="date" id="attendanceDate" required>
                 <button type="button" class="primary-btn" id="loadAttendanceBtn">Load Roster</button>
             </div>
             <p class="status-message" id="attendanceStatus" role="status"></p>
@@ -91,13 +93,16 @@
                             <th>Student Name</th>
                             <th>Total Classes</th>
                             <th>Attended Classes</th>
-                            <th>Action</th>
+                            <th>Attendance</th>
                         </tr>
                     </thead>
                     <tbody id="attendanceTable">
-                        <tr><td colspan="5" class="empty-state">Select a subject to load attendance.</td></tr>
+                        <tr><td colspan="5" class="empty-state">Select a subject and date to load attendance.</td></tr>
                     </tbody>
                 </table>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="primary-btn" id="saveAttendanceBtn" disabled>Save Attendance</button>
             </div>
         </section>
 

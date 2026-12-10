@@ -382,12 +382,34 @@ router.get('/notices', async (req, res) => {
 router.get('/attendance', async (req, res) => {
     try {
         const [attendance] = await promiseDb.query(
-            `SELECT s.subject_code, s.subject_name, a.total_classes, a.attended_classes
-             FROM attendance a
-             JOIN subjects s ON s.subject_id = a.subject_id
-             WHERE a.student_id = ?
-             ORDER BY s.subject_name`,
-            [req.user.student_id]
+            `SELECT sub.subject_code,
+                    sub.subject_name,
+                    COALESCE(legacy.total_classes, 0) +
+                        COALESCE(live.total_classes, 0) AS total_classes,
+                    COALESCE(legacy.attended_classes, 0) +
+                        COALESCE(live.attended_classes, 0) AS attended_classes
+             FROM subjects sub
+             LEFT JOIN (
+                SELECT subject_id,
+                       SUM(total_classes) AS total_classes,
+                       SUM(attended_classes) AS attended_classes
+                FROM attendance
+                WHERE student_id = ?
+                GROUP BY subject_id
+             ) legacy ON legacy.subject_id = sub.subject_id
+             LEFT JOIN (
+                SELECT ats.subject_id,
+                       COUNT(*) AS total_classes,
+                       SUM(asr.status = 'present') AS attended_classes
+                FROM attendance_session_records asr
+                JOIN attendance_sessions ats
+                  ON ats.attendance_session_id = asr.attendance_session_id
+                WHERE asr.student_id = ?
+                GROUP BY ats.subject_id
+             ) live ON live.subject_id = sub.subject_id
+             WHERE legacy.subject_id IS NOT NULL OR live.subject_id IS NOT NULL
+             ORDER BY sub.subject_name`,
+            [req.user.student_id, req.user.student_id]
         );
         res.json(attendance);
     } catch (error) {

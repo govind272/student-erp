@@ -70,9 +70,17 @@ router.get("/analytics", async (req, res) => {
                     ORDER BY year
                 `).then(([rows]) => rows),
                 db.promise().query(`
-                    SELECT COALESCE(SUM(total_classes), 0) AS totalClasses,
-                           COALESCE(SUM(attended_classes), 0) AS attendedClasses
-                    FROM attendance
+                    SELECT
+                        (SELECT COALESCE(SUM(total_classes), 0)
+                         FROM attendance) +
+                        (SELECT COUNT(*) FROM attendance_session_records)
+                            AS totalClasses,
+                        (SELECT COALESCE(SUM(attended_classes), 0)
+                         FROM attendance) +
+                        (SELECT COUNT(*)
+                         FROM attendance_session_records
+                         WHERE status = 'present')
+                            AS attendedClasses
                 `).then(([rows]) => rows[0]),
                 db.promise().query(`
                     SELECT s.subject_id AS subjectId,

@@ -55,6 +55,25 @@ async function hasEnrolledStudent(facultyId, subjectId, studentId) {
     return students.length > 0;
 }
 
+async function getEnrolledStudentIds(subjectId) {
+    const [students] = await promiseDb.query(
+        `SELECT s.student_id
+         FROM students s
+         JOIN users u ON u.user_id = s.user_id
+         JOIN subjects sub
+           ON ${canonicalBranchSql('sub.branch')} =
+              ${canonicalBranchSql('s.branch')}
+          AND CAST(sub.semester AS UNSIGNED) =
+              CAST(s.semester AS UNSIGNED)
+         WHERE sub.subject_id = ?
+           AND u.status = 'approved'
+         ORDER BY s.student_id`,
+        [subjectId]
+    );
+
+    return students;
+}
+
 router.get('/subjects', async (req, res) => {
     try {
         const [subjects] = await promiseDb.query(
@@ -160,6 +179,169 @@ router.get('/subjects/:subjectId/students', async (req, res) => {
     } catch (err) {
         console.error('Faculty student roster error:', err);
         res.status(500).json({ message: 'Failed to load subject students' });
+    }
+});
+
+router.get('/subjects/:subjectId/attendance', async (req, res) => {
+    const subjectId = Number(req.params.subjectId);
+    const attendanceDate = req.query.date;
+
+    if (!isPositiveInteger(req.params.subjectId) || !isValidDate(attendanceDate)) {
+        return res.status(400).json({ message: 'A valid subject and attendance date are required' });
+    }
+
+    try {
+        if (!(await hasAssignedSubject(req.user.faculty_id, subjectId))) {
+            return res.status(404).json({ message: 'Assigned subject not found' });
+        }
+
+        const [students] = await promiseDb.query(
+            `SELECT s.student_id, s.name, s.enrollment_no,
+                    ar.status AS attendance_status,
+                    COALESCE(legacy.total_classes, 0) +
+                        COALESCE(live.total_classes, 0) AS total_classes,
+                    COALESCE(legacy.attended_classes, 0) +
+                        COALESCE(live.attended_classes, 0) AS attended_classes
+             FROM students s
+             JOIN users u ON u.user_id = s.user_id
+             JOIN subjects sub
+               ON ${canonicalBranchSql('sub.branch')} =
+                  ${canonicalBranchSql('s.branch')}
+              AND CAST(sub.semester AS UNSIGNED) =
+                  CAST(s.semester AS UNSIGNED)
+             LEFT JOIN attendance_sessions ats
+               ON ats.subject_id = sub.subject_id
+              AND ats.attendance_date = ?
+             LEFT JOIN attendance_session_records ar
+               ON ar.attendance_session_id = ats.attendance_session_id
+              AND ar.student_id = s.student_id
+             LEFT JOIN (
+                SELECT subject_id, student_id,
+                       SUM(total_classes) AS total_classes,
+                       SUM(attended_classes) AS attended_classes
+                FROM attendance
+                GROUP BY subject_id, student_id
+             ) legacy
+               ON legacy.subject_id = sub.subject_id
+              AND legacy.student_id = s.student_id
+             LEFT JOIN (
+                SELECT ats.subject_id, asr.student_id,
+                       COUNT(*) AS total_classes,
+                       SUM(asr.status = 'present') AS attended_classes
+                FROM attendance_session_records asr
+                JOIN attendance_sessions ats
+                  ON ats.attendance_session_id = asr.attendance_session_id
+                GROUP BY ats.subject_id, asr.student_id
+             ) live
+               ON live.subject_id = sub.subject_id
+              AND live.student_id = s.student_id
+             WHERE sub.subject_id = ?
+               AND u.status = 'approved'
+             ORDER BY s.name, s.student_id`,
+            [attendanceDate, subjectId]
+        );
+
+        res.json(students);
+    } catch (err) {
+        console.error('Faculty attendance roster error:', err);
+        res.status(500).json({ message: 'Failed to load attendance roster' });
+    }
+});
+
+router.put('/attendance/session', async (req, res) => {
+    const { subject_id, attendance_date: attendanceDate, records } = req.body || {};
+    const subjectId = Number(subject_id);
+
+    if (
+        !isPositiveInteger(subject_id) ||
+        !isValidDate(attendanceDate) ||
+        !Array.isArray(records) ||
+        records.length === 0 ||
+        records.some((record) =>
+            !record ||
+            !isPositiveInteger(record.student_id) ||
+            !['present', 'absent'].includes(record.status)
+        )
+    ) {
+        return res.status(400).json({ message: 'Enter a subject, valid date, and attendance for every student' });
+    }
+
+    const studentIds = records.map((record) => Number(record.student_id));
+    if (new Set(studentIds).size !== studentIds.length) {
+        return res.status(400).json({ message: 'A student can only be marked once per attendance session' });
+    }
+
+    let connection;
+    try {
+        const facultyId = req.user.faculty_id;
+        if (!(await hasAssignedSubject(facultyId, subjectId))) {
+            return res.status(404).json({ message: 'Assigned subject not found' });
+        }
+
+        const enrolledStudents = await getEnrolledStudentIds(subjectId);
+        const enrolledIds = enrolledStudents.map((student) => Number(student.student_id));
+        if (
+            enrolledIds.length !== studentIds.length ||
+            enrolledIds.some((studentId) => !studentIds.includes(studentId))
+        ) {
+            return res.status(400).json({
+                message: 'Attendance must include every approved student currently enrolled in the subject'
+            });
+        }
+
+        connection = await promiseDb.getConnection();
+        await connection.beginTransaction();
+        await connection.query(
+            `INSERT INTO attendance_sessions (faculty_id, subject_id, attendance_date)
+             VALUES (?, ?, ?)
+             ON DUPLICATE KEY UPDATE updated_at = CURRENT_TIMESTAMP`,
+            [facultyId, subjectId, attendanceDate]
+        );
+
+        const [sessions] = await connection.query(
+            `SELECT attendance_session_id
+             FROM attendance_sessions
+            WHERE subject_id = ? AND attendance_date = ?
+             FOR UPDATE`,
+            [subjectId, attendanceDate]
+        );
+        if (!sessions.length) {
+            throw new Error('Attendance session was not available after save');
+        }
+
+        const sessionId = sessions[0].attendance_session_id;
+        await connection.query(
+            'DELETE FROM attendance_session_records WHERE attendance_session_id = ?',
+            [sessionId]
+        );
+
+        const placeholders = records.map(() => '(?, ?, ?)').join(', ');
+        const values = records.flatMap((record) => [
+            sessionId,
+            Number(record.student_id),
+            record.status
+        ]);
+        await connection.query(
+            `INSERT INTO attendance_session_records
+                (attendance_session_id, student_id, status)
+             VALUES ${placeholders}`,
+            values
+        );
+
+        await connection.commit();
+        res.json({ message: 'Attendance saved for the selected date' });
+    } catch (err) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Attendance save rollback error:', rollbackError);
+            }
+        }
+        console.error('Attendance session save error:', err);
+        res.status(500).json({ message: 'Failed to save attendance session' });
+    } finally {
+        if (connection) connection.release();
     }
 });
 

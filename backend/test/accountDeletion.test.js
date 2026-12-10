@@ -161,6 +161,7 @@ test('student deletion removes linked data and login atomically, then revokes it
 
         assert.deepEqual(deletedTables(), [
             'student_achievements',
+            'attendance_session_records',
             'attendance',
             'marks',
             'fees',
@@ -203,6 +204,7 @@ test('faculty deletion removes authored records and account but preserves shared
     assert.deepEqual(deletedTables(), [
         'assignments',
         'attendance',
+        'attendance_sessions',
         'marks',
         'faculty_subject',
         'notices',

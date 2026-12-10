@@ -7,9 +7,11 @@ const elements = {
     subjectSelects: document.querySelectorAll('[data-subject-select]'),
     studentSubjectSelect: document.getElementById('studentSubjectSelect'),
     attendanceSubjectSelect: document.getElementById('attendanceSubjectSelect'),
+    attendanceDate: document.getElementById('attendanceDate'),
     marksSubjectSelect: document.getElementById('marksSubjectSelect'),
     loadStudentsBtn: document.getElementById('loadStudentsBtn'),
     loadAttendanceBtn: document.getElementById('loadAttendanceBtn'),
+    saveAttendanceBtn: document.getElementById('saveAttendanceBtn'),
     loadMarksBtn: document.getElementById('loadMarksBtn'),
     studentsStatus: document.getElementById('studentsStatus'),
     attendanceStatus: document.getElementById('attendanceStatus'),
@@ -30,6 +32,7 @@ const elements = {
 };
 
 let assignments = [];
+let attendanceRosterLoadedFor = null;
 
 function logOut() {
     localStorage.removeItem('token');
@@ -46,6 +49,113 @@ function setStatus(element, message, type) {
 
     if (type) {
         element.classList.add(type);
+    }
+}
+
+async function loadAttendanceRoster() {
+    const subjectId = elements.attendanceSubjectSelect.value;
+    const attendanceDate = elements.attendanceDate.value;
+    attendanceRosterLoadedFor = null;
+    elements.saveAttendanceBtn.disabled = true;
+
+    if (!subjectId || !attendanceDate) {
+        setStatus(elements.attendanceStatus, 'Select a subject and date first.', 'error');
+        return;
+    }
+
+    setStatus(elements.attendanceStatus, 'Loading attendance roster...', null);
+    elements.attendanceTable.replaceChildren();
+
+    try {
+        const students = await request(
+            `/subjects/${encodeURIComponent(subjectId)}/attendance?date=${encodeURIComponent(attendanceDate)}`
+        );
+
+        if (students.length === 0) {
+            addEmptyRow(elements.attendanceTable, 5, 'No approved students are enrolled in this subject.');
+            setStatus(elements.attendanceStatus, '', null);
+            return;
+        }
+
+        students.forEach((student) => {
+            const row = document.createElement('tr');
+            addCell(row, student.enrollment_no);
+            addCell(row, student.name);
+            addCell(row, student.total_classes);
+            addCell(row, student.attended_classes);
+
+            const attendanceCell = document.createElement('td');
+            const statusSelect = document.createElement('select');
+            statusSelect.className = 'record-input attendance-status-select';
+            statusSelect.dataset.attendanceStatus = '';
+            statusSelect.dataset.studentId = String(student.student_id);
+            statusSelect.setAttribute('aria-label', `Attendance for ${student.name}`);
+
+            [
+                ['', 'Select status'],
+                ['present', 'Present'],
+                ['absent', 'Absent']
+            ].forEach(([value, label]) => {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = label;
+                statusSelect.appendChild(option);
+            });
+            statusSelect.value = student.attendance_status || '';
+            attendanceCell.appendChild(statusSelect);
+            row.appendChild(attendanceCell);
+            elements.attendanceTable.appendChild(row);
+        });
+
+        attendanceRosterLoadedFor = `${subjectId}:${attendanceDate}`;
+        elements.saveAttendanceBtn.disabled = false;
+        setStatus(
+            elements.attendanceStatus,
+            `${students.length} student(s) loaded. Existing marks for this date are shown.`,
+            null
+        );
+    } catch (error) {
+        addEmptyRow(elements.attendanceTable, 5, 'Unable to load attendance roster.');
+        setStatus(elements.attendanceStatus, error.message, 'error');
+    }
+}
+
+async function saveAttendance() {
+    const subjectId = elements.attendanceSubjectSelect.value;
+    const attendanceDate = elements.attendanceDate.value;
+    const currentKey = `${subjectId}:${attendanceDate}`;
+    if (!subjectId || !attendanceDate || attendanceRosterLoadedFor !== currentKey) {
+        setStatus(elements.attendanceStatus, 'Load the roster for this subject and date first.', 'error');
+        return;
+    }
+
+    const statusSelects = [...elements.attendanceTable.querySelectorAll('[data-attendance-status]')];
+    if (statusSelects.length === 0 || statusSelects.some((select) => !select.value)) {
+        setStatus(elements.attendanceStatus, 'Mark every student as present or absent before saving.', 'error');
+        return;
+    }
+
+    elements.saveAttendanceBtn.disabled = true;
+    setStatus(elements.attendanceStatus, 'Saving attendance...', null);
+
+    try {
+        const result = await request('/attendance/session', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                subject_id: Number(subjectId),
+                attendance_date: attendanceDate,
+                records: statusSelects.map((select) => ({
+                    student_id: Number(select.dataset.studentId),
+                    status: select.value
+                }))
+            })
+        });
+        setStatus(elements.attendanceStatus, result.message, 'success');
+    } catch (error) {
+        setStatus(elements.attendanceStatus, error.message, 'error');
+    } finally {
+        elements.saveAttendanceBtn.disabled = false;
     }
 }
 
@@ -117,6 +227,12 @@ function createNumberInput(value, label, step, max) {
     return input;
 }
 
+function getLocalDateString() {
+    const now = new Date();
+    const offset = now.getTimezoneOffset() * 60000;
+    return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+}
+
 async function loadSubjects() {
     const subjects = await request('/subjects');
 
@@ -177,70 +293,6 @@ async function loadRoster(subjectId, tableBody, statusElement, mode) {
             const row = document.createElement('tr');
             addCell(row, student.enrollment_no);
             addCell(row, student.name);
-
-            if (mode === 'attendance') {
-                const totalCell = document.createElement('td');
-                const totalInput = createNumberInput(
-                    student.total_classes,
-                    `Total classes for ${student.name}`,
-                    '1',
-                    null
-                );
-                totalCell.appendChild(totalInput);
-                row.appendChild(totalCell);
-
-                const attendedCell = document.createElement('td');
-                const attendedInput = createNumberInput(
-                    student.attended_classes,
-                    `Attended classes for ${student.name}`,
-                    '1',
-                    null
-                );
-                attendedCell.appendChild(attendedInput);
-                row.appendChild(attendedCell);
-
-                const actionCell = document.createElement('td');
-                const saveButton = document.createElement('button');
-                const rowStatus = document.createElement('span');
-                saveButton.type = 'button';
-                saveButton.className = 'row-save-btn';
-                saveButton.textContent = 'Save';
-                rowStatus.className = 'row-status';
-                actionCell.append(saveButton, rowStatus);
-                row.appendChild(actionCell);
-
-                saveButton.addEventListener('click', async () => {
-                    if (totalInput.value === '' || attendedInput.value === '') {
-                        rowStatus.textContent = 'Enter both totals';
-                        rowStatus.className = 'row-status error';
-                        return;
-                    }
-
-                    saveButton.disabled = true;
-                    rowStatus.textContent = 'Saving...';
-                    rowStatus.className = 'row-status';
-
-                    try {
-                        const result = await request('/attendance', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                subject_id: Number(subjectId),
-                                student_id: student.student_id,
-                                total_classes: Number(totalInput.value),
-                                attended_classes: Number(attendedInput.value)
-                            })
-                        });
-                        rowStatus.textContent = result.message;
-                        rowStatus.className = 'row-status success';
-                    } catch (error) {
-                        rowStatus.textContent = error.message;
-                        rowStatus.className = 'row-status error';
-                    } finally {
-                        saveButton.disabled = false;
-                    }
-                });
-            }
 
             if (mode === 'marks') {
                 const internalCell = document.createElement('td');
@@ -463,12 +515,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     elements.facultyName.textContent = `👤 ${localStorage.getItem('facultyName') || 'Faculty'}`;
+    elements.attendanceDate.value = getLocalDateString();
     elements.logoutBtn.addEventListener('click', logOut);
     elements.loadStudentsBtn.addEventListener('click', () => {
         loadRoster(elements.studentSubjectSelect.value, elements.studentsTable, elements.studentsStatus, 'students');
     });
     elements.loadAttendanceBtn.addEventListener('click', () => {
-        loadRoster(elements.attendanceSubjectSelect.value, elements.attendanceTable, elements.attendanceStatus, 'attendance');
+        loadAttendanceRoster();
+    });
+    elements.saveAttendanceBtn.addEventListener('click', saveAttendance);
+    elements.attendanceSubjectSelect.addEventListener('change', () => {
+        attendanceRosterLoadedFor = null;
+        elements.saveAttendanceBtn.disabled = true;
+    });
+    elements.attendanceDate.addEventListener('change', () => {
+        attendanceRosterLoadedFor = null;
+        elements.saveAttendanceBtn.disabled = true;
     });
     elements.loadMarksBtn.addEventListener('click', () => {
         loadRoster(elements.marksSubjectSelect.value, elements.marksTable, elements.marksStatus, 'marks');

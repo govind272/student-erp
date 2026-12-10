@@ -198,6 +198,7 @@ router.delete("/:id", async (req, res) => {
         for (const table of [
             'assignments',
             'attendance',
+            'attendance_sessions',
             'marks',
             'timetable',
             'faculty_subject'

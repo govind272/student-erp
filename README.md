@@ -23,6 +23,12 @@ Deleting a subject permanently removes its timetable entries, assignments, facul
 
 Students can edit or delete only their own achievement entries. Replacing or removing a certificate also cleans up the previous PDF.
 
+## Faculty live attendance
+
+Faculty can mark every approved student matched to an assigned subject's branch and semester as present or absent for a date. There is one shared session per subject and date, so another faculty member assigned to that subject sees and can update the same record instead of creating duplicate attendance. Existing cumulative attendance totals are retained, and student/admin attendance summaries include both old totals and live sessions.
+
+Before deploying this feature, back up the database and review/apply `backend/migrations/20261210_create_attendance_sessions.sql` in the intended environment. The migration is not run automatically; do not apply it to a live database without approval.
+
 ## Render, Railway, and Netlify deployment
 
 1. Provision a MySQL database. Import the existing `student_erp` schema and only the data you are authorized to deploy. Create a dedicated application user rather than using `root`.
