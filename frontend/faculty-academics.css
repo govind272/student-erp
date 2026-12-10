@@ -79,6 +79,13 @@
     font: inherit;
 }
 
+.attendance-bulk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
 .toolbar select:focus,
 .toolbar input[type="date"]:focus,
 .form-field input:focus,

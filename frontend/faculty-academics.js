@@ -12,6 +12,8 @@ const elements = {
     loadStudentsBtn: document.getElementById('loadStudentsBtn'),
     loadAttendanceBtn: document.getElementById('loadAttendanceBtn'),
     saveAttendanceBtn: document.getElementById('saveAttendanceBtn'),
+    markAllPresentBtn: document.getElementById('markAllPresentBtn'),
+    markAllAbsentBtn: document.getElementById('markAllAbsentBtn'),
     loadMarksBtn: document.getElementById('loadMarksBtn'),
     studentsStatus: document.getElementById('studentsStatus'),
     attendanceStatus: document.getElementById('attendanceStatus'),
@@ -57,6 +59,8 @@ async function loadAttendanceRoster() {
     const attendanceDate = elements.attendanceDate.value;
     attendanceRosterLoadedFor = null;
     elements.saveAttendanceBtn.disabled = true;
+    elements.markAllPresentBtn.disabled = true;
+    elements.markAllAbsentBtn.disabled = true;
 
     if (!subjectId || !attendanceDate) {
         setStatus(elements.attendanceStatus, 'Select a subject and date first.', 'error');
@@ -102,6 +106,7 @@ async function loadAttendanceRoster() {
                 statusSelect.appendChild(option);
             });
             statusSelect.value = student.attendance_status || '';
+            statusSelect.dataset.initialStatus = statusSelect.value;
             attendanceCell.appendChild(statusSelect);
             row.appendChild(attendanceCell);
             elements.attendanceTable.appendChild(row);
@@ -109,6 +114,8 @@ async function loadAttendanceRoster() {
 
         attendanceRosterLoadedFor = `${subjectId}:${attendanceDate}`;
         elements.saveAttendanceBtn.disabled = false;
+        elements.markAllPresentBtn.disabled = false;
+        elements.markAllAbsentBtn.disabled = false;
         setStatus(
             elements.attendanceStatus,
             `${students.length} student(s) loaded. Existing marks for this date are shown.`,
@@ -136,27 +143,63 @@ async function saveAttendance() {
     }
 
     elements.saveAttendanceBtn.disabled = true;
+    elements.markAllPresentBtn.disabled = true;
+    elements.markAllAbsentBtn.disabled = true;
+    statusSelects.forEach((select) => { select.disabled = true; });
     setStatus(elements.attendanceStatus, 'Saving attendance...', null);
 
     try {
+        const records = statusSelects.map((select) => ({
+            student_id: Number(select.dataset.studentId),
+            status: select.value
+        }));
         const result = await request('/attendance/session', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 subject_id: Number(subjectId),
                 attendance_date: attendanceDate,
-                records: statusSelects.map((select) => ({
-                    student_id: Number(select.dataset.studentId),
-                    status: select.value
-                }))
+                records
             })
+        });
+
+        statusSelects.forEach((select, index) => {
+            const row = select.closest('tr');
+            const previousStatus = select.dataset.initialStatus || '';
+            const savedStatus = records[index].status;
+            let totalClasses = Number(row.cells[2].textContent) || 0;
+            let attendedClasses = Number(row.cells[3].textContent) || 0;
+
+            if (!previousStatus) totalClasses += 1;
+            if (previousStatus !== 'present' && savedStatus === 'present') {
+                attendedClasses += 1;
+            } else if (previousStatus === 'present' && savedStatus !== 'present') {
+                attendedClasses -= 1;
+            }
+
+            row.cells[2].textContent = String(totalClasses);
+            row.cells[3].textContent = String(attendedClasses);
+            select.dataset.initialStatus = savedStatus;
         });
         setStatus(elements.attendanceStatus, result.message, 'success');
     } catch (error) {
         setStatus(elements.attendanceStatus, error.message, 'error');
     } finally {
-        elements.saveAttendanceBtn.disabled = false;
+        statusSelects.forEach((select) => { select.disabled = false; });
+        const rosterIsCurrent = attendanceRosterLoadedFor === currentKey;
+        elements.saveAttendanceBtn.disabled = !rosterIsCurrent;
+        elements.markAllPresentBtn.disabled = !rosterIsCurrent;
+        elements.markAllAbsentBtn.disabled = !rosterIsCurrent;
     }
+}
+
+function markAllAttendance(status) {
+    const currentKey = `${elements.attendanceSubjectSelect.value}:${elements.attendanceDate.value}`;
+    if (attendanceRosterLoadedFor !== currentKey) return;
+
+    elements.attendanceTable
+        .querySelectorAll('[data-attendance-status]')
+        .forEach((select) => { select.value = status; });
 }
 
 async function request(path, options) {
@@ -524,13 +567,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadAttendanceRoster();
     });
     elements.saveAttendanceBtn.addEventListener('click', saveAttendance);
+    elements.markAllPresentBtn.addEventListener('click', () => markAllAttendance('present'));
+    elements.markAllAbsentBtn.addEventListener('click', () => markAllAttendance('absent'));
     elements.attendanceSubjectSelect.addEventListener('change', () => {
         attendanceRosterLoadedFor = null;
         elements.saveAttendanceBtn.disabled = true;
+        elements.markAllPresentBtn.disabled = true;
+        elements.markAllAbsentBtn.disabled = true;
     });
     elements.attendanceDate.addEventListener('change', () => {
         attendanceRosterLoadedFor = null;
         elements.saveAttendanceBtn.disabled = true;
+        elements.markAllPresentBtn.disabled = true;
+        elements.markAllAbsentBtn.disabled = true;
     });
     elements.loadMarksBtn.addEventListener('click', () => {
         loadRoster(elements.marksSubjectSelect.value, elements.marksTable, elements.marksStatus, 'marks');

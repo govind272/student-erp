@@ -74,7 +74,7 @@
 
         <section class="academic-panel" id="attendance">
             <h2>Live Attendance</h2>
-            <p class="panel-help">Select a past or current date, then mark every approved student in your assigned subject as present or absent. You can reopen and update a saved date.</p>
+            <p class="panel-help">Select a past or current date. Mark everyone present, then change only absent students if needed. You can reopen and update a saved date.</p>
             <div class="toolbar">
                 <label for="attendanceSubjectSelect">Subject</label>
                 <select id="attendanceSubjectSelect" data-subject-select>
@@ -83,6 +83,10 @@
                 <label for="attendanceDate">Date</label>
                 <input type="date" id="attendanceDate" required>
                 <button type="button" class="primary-btn" id="loadAttendanceBtn">Load Roster</button>
+            </div>
+            <div class="attendance-bulk-actions">
+                <button type="button" class="row-save-btn" id="markAllPresentBtn" disabled>Mark All Present</button>
+                <button type="button" class="row-save-btn" id="markAllAbsentBtn" disabled>Mark All Absent</button>
             </div>
             <p class="status-message" id="attendanceStatus" role="status"></p>
             <div class="table-wrap">
